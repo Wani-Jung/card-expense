@@ -11,13 +11,13 @@ import 'rural_quiz.dart';
 /// 실험실(법령 고르는 곳)과 법령 Quiz 첫 화면 맨 아래에 작게. 출처를 누르면 국가법령정보센터를 브라우저로 연다.
 const kLawSourceUrl = 'https://www.law.go.kr';
 const kLawSourceLine = '법령 원문 출처: 국가법령정보센터(law.go.kr)';
-const kLawDisclaimer = '이 앱은 정부·공공기관과 관련 없는 개인 앱이며, 문제는 학습용으로 법적 효력이 없어요.';
+const kLawDisclaimer = '문제는 법령을 기준으로 AI로 만들었으며, 법적 효력이 없어요.';
 
 /// 고지 문단 (2.0.3): 쉼표·마침표 뒤에서 줄을 직접 나누고, 줄 안은 띄어쓰기에서만 줄바꿈(keepWords)
 /// → '…법적 / 효력이' 처럼 어색하게 끊기지 않는다
 String lawDisclaimerText(String date) => [
-  '이 앱은 정부·공공기관과 관련 없는 개인 앱이며,',
-  '문제는 학습용으로 법적 효력이 없어요.',
+  '문제는 법령을 기준으로 AI로 만들었으며,',
+  '법적 효력이 없어요.',
   if (date.isNotEmpty) '기준일: $date',
 ].map(keepWords).join('\n');
 
