@@ -7,8 +7,8 @@ import 'quiz_sheet.dart';
 
 /// 결과 카드 상단 왼쪽 이미지. 지금은 앱 아이콘. 나중에 공식 로고를 받으면 assets/brand/ 에 넣고 이 상수만 바꾼다
 /// (pubspec.yaml assets 에도 추가). 기관 로고는 아직 넣지 않는다.
-/// 2.1.2: 앱 아이콘과 같은 그림(`python tools/app_icon.py build` 가 같이 만든다). 예전 원형 로고 파일은 지움
-const kShareCardLogo = 'assets/icon/app_logo_1024.png';
+/// 앱 아이콘과 같은 그림. 2.2 최종 디자인(안전모 쓴 카드 캐릭터): 받은 play_icon_512.png 를 그대로 복사(store/design 참고)
+const kShareCardLogo = 'assets/icon/app_logo_512.png';
 
 const _navyLight = Color(0xFFA9BBD6);
 const _grey = Color(0xFF80868B);

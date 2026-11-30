@@ -222,7 +222,7 @@ void main() {
 
   group('새 로고', () {
     test('결과 카드 로고 = 앱 아이콘과 같은 그림(2.1.2), 파일·pubspec 등록, 옛 로고 삭제', () {
-      expect(kShareCardLogo, 'assets/icon/app_logo_1024.png');
+      expect(kShareCardLogo, 'assets/icon/app_logo_512.png');
       expect(File('assets/icon/gonggam_navy_1024.png').existsSync(), isFalse); // 2.1.2 예전 원형 로고 지움
       expect(File(kShareCardLogo).existsSync(), isTrue);
       final pubspec = File('pubspec.yaml').readAsStringSync();
