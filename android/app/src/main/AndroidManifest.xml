@@ -18,7 +18,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:name="${applicationName}"
         android:icon="@mipmap/gonggam_launcher"
-        android:roundIcon="@mipmap/gonggam_launcher">
+        android:roundIcon="@mipmap/gonggam_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"
