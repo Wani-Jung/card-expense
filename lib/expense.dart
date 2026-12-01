@@ -205,6 +205,10 @@ class Store {
   Future<void> setPermReturn(bool on) =>
       on ? _prefs.setInt('perm_return_v1', DateTime.now().millisecondsSinceEpoch) : _prefs.remove('perm_return_v1');
 
+  /// 첫 실행 뒤 문자 권한을 한 번 물어봤는지 (2.1.8: 처음 설정에서 불러오기를 건너뛰어도 한 번은 묻는다)
+  bool get smsAsked => _prefs.getBool('sms_asked_v1') ?? false;
+  Future<void> setSmsAsked() => _prefs.setBool('sms_asked_v1', true);
+
   bool get smsImported => _prefs.getBool('sms_imported_v1') ?? false;
   Future<void> setSmsImported() => _prefs.setBool('sms_imported_v1', true);
 

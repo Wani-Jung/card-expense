@@ -14,6 +14,7 @@ import 'check.dart';
 import 'expense.dart';
 import 'flavor.dart';
 import 'ignored_screen.dart';
+import 'disclosure.dart';
 import 'import_screen.dart';
 import 'ingest.dart';
 import 'lab_screen.dart';
@@ -425,6 +426,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _syncReminder();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await _reopenPermissions()) return;
+      await _askSmsOnce();
       await _askNotificationOnce();
       await _openTarget();
       await _runGuideAction(widget.firstAction);
@@ -450,6 +452,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// 첫 실행 뒤 한 번만 알림 권한을 묻는다. 거부하면 스위치 OFF + 메뉴에 안내 한 줄.
+  /// 첫 실행에서 문자 권한이 아직 없으면(처음 설정 3단계 불러오기를 건너뛴 경우 등) 한 번 묻는다 (2.1.8).
+  /// 안내 화면 → [동의하고 계속]일 때만 권한 창. 미분류 알림 권한보다 먼저
+  Future<void> _askSmsOnce() async {
+    if (!widget.firstRun || widget.store.smsAsked) return;
+    await _refreshPerms();
+    if (_perms.sms == true || _perms.smsBlocked || !mounted) return;
+    await widget.store.setSmsAsked();
+    if (!mounted) return;
+    await _enableSms();
+  }
+
+  /// 문자 권한 켜기 (2.1.8 메인 안내 버튼·첫 실행): 메뉴를 거치지 않고 바로 안내 화면 → 휴대폰 권한 창.
+  /// 영구 거부라 창이 안 뜨면 앱 정보 화면으로
+  Future<void> _enableSms() async {
+    if (_perms.smsBlocked) {
+      await Native.openAppSettings();
+    } else {
+      await requestSmsWithDisclosure(context);
+    }
+    await _refreshPerms();
+  }
+
   Future<void> _askNotificationOnce() async {
     if (!widget.store.remindOn || widget.store.notifAsked) return;
     await widget.store.setNotifAsked();
@@ -584,6 +608,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   bool _catchingUp = false;
 
+  /// 요약표 쪽 아래로 당기기 → 새로고침 (2.1.8)
+  final _refreshKey = GlobalKey<RefreshIndicatorState>();
+  Offset? _pullStart;
+
   /// 내역 부분 [지난 문자 불러오기] 버튼 (2.1.7): 문자 권한 켜짐 + 불러오기를 한 번도 안 했고 + 문자함에 넣을 카드 문자가 있을 때만.
   /// 있다는 사실·건수는 따로 알리지 않는다(버튼만)
   bool _importHint = false;
@@ -638,7 +666,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _refreshPerms();
     if (_importing || !mounted) return;
     if (_perms.sms != true) {
-      await showDialog<void>(
+      // 팝업은 기다리지 않는다 (새로고침 표시가 팝업 뒤에서 계속 돌지 않게)
+      unawaited(showDialog<void>(
         context: context,
         builder: (_) => NoticeDialog(
           icon: const NoticeInfoIcon(),
@@ -648,7 +677,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           cancelLabel: '닫기',
           onOk: () => unawaited(_enableSmsThenFill()),
         ),
-      );
+      ));
       return;
     }
     await _drain();
@@ -657,7 +686,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _seedMark();
     if (widget.store.smsCheckedAt == null) {
       if (!mounted) return;
-      await showDialog<void>(
+      // 팝업은 기다리지 않는다 (새로고침 표시가 팝업 뒤에서 계속 돌지 않게)
+      unawaited(showDialog<void>(
         context: context,
         builder: (_) => NoticeDialog(
           icon: const NoticeInfoIcon(),
@@ -667,7 +697,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           cancelLabel: '닫기',
           onOk: () => unawaited(_importInbox()),
         ),
-      );
+      ));
       return;
     }
     final added = await _catchUpInbox(quiet: true);
@@ -1475,6 +1505,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         const line = Divider(height: 1, thickness: 1);
         final below = <Widget>[
+          // 2.1.8: 카드번호가 없거나 문자 권한이 없으면 내역 칸 맨 위에 입력·허용 유도
+          if (widget.digits.isEmpty)
+            _InviteCard(
+              key: const ValueKey('invite_digits'),
+              icon: Icons.credit_card,
+              text: kInviteDigitsText,
+              button: '입력하기',
+              onPressed: _openSettings,
+            )
+          else if (_perms.sms == false)
+            _InviteCard(
+              key: const ValueKey('invite_sms'),
+              icon: Icons.sms_outlined,
+              text: kInviteSmsText,
+              button: '허용하기',
+              onPressed: _enableSms,
+            ),
           if (pending.isNotEmpty) ...[
             _SectionTitle('분류 대기 ${pending.length}건'),
             for (final e in pending)
@@ -1537,12 +1584,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final navBar = MediaQuery.of(context).viewPadding.bottom;
         return Column(children: [
           // 2.1.2: 앱바와 월 줄 사이 여백 줄임 (예전 위 8)
-          Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: fixed),
+          // 2.1.8: 요약표 쪽에서 아래로 당겨도 새로고침 (요약표는 안 움직이고 아래 목록 위에 새로고침 표시)
+          // 제스처 경쟁에 끼지 않는 Listener 로 손가락 시작·끝만 본다 (요약표 좌우 넘김·탭은 그대로)
+          Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (e) => _pullStart = e.position,
+            onPointerUp: (e) {
+              final st = _pullStart;
+              _pullStart = null;
+              if (st == null) return;
+              final d = e.position - st;
+              // 거의 세로로 충분히 당겼을 때만 (비스듬히 밀면 좌우 넘김과 헷갈리지 않게)
+              if (d.dy > kPullToRefreshDistance && d.dy > d.dx.abs() * 2) _refreshKey.currentState?.show();
+            },
+            onPointerCancel: (_) => _pullStart = null,
+            child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: fixed),
+          ),
           line,
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(bottom: navBar),
               child: RefreshIndicator(
+                key: _refreshKey,
                 onRefresh: _pullRefresh,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
@@ -2396,11 +2459,12 @@ class PendingCover extends StatelessWidget {
           border: Border.all(color: kLine),
           borderRadius: BorderRadius.circular(6),
         ),
-        padding: const EdgeInsets.all(14),
+        // 2.1.8: 위아래 여백 줄여 아래 미분류 카드가 더 보이게 (예전 바깥 14, 안 세로 8)
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         child: Container(
           decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: const FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -2410,6 +2474,41 @@ class PendingCover extends StatelessWidget {
             ),
           ),
         ),
+      );
+}
+
+/// 내역 칸 맨 위 유도 카드 (2.1.8)
+const kInviteSmsText = '문자 읽기를 허용하면\n카드 결제가 자동으로 기록돼요';
+const kInviteDigitsText = '카드번호 끝 4자리를 넣어야\n카드 문자를 찾을 수 있어요';
+
+/// 요약표 쪽에서 이만큼(논리 픽셀) 아래로 당기면 새로고침
+const kPullToRefreshDistance = 80.0;
+
+class _InviteCard extends StatelessWidget {
+  final IconData icon;
+  final String text, button;
+  final VoidCallback onPressed;
+  const _InviteCard({super.key, required this.icon, required this.text, required this.button, required this.onPressed});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEAF2FE),
+          border: Border.all(color: const Color(0xFFB9D3FA)),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(children: [
+          Icon(icon, color: PendingCover.color),
+          const SizedBox(width: 10),
+          Expanded(child: Text(keepWords(text), style: const TextStyle(fontSize: 14, height: 1.4))),
+          const SizedBox(width: 8),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: PendingCover.color),
+            onPressed: onPressed,
+            child: Text(button),
+          ),
+        ]),
       );
 }
 

@@ -396,6 +396,10 @@ void main() {
       expect(find.text('시작하기'), findsNothing);
       await tester.tap(find.text('건너뛰기'));
       await tester.pumpAndSettle();
+      // 2.1.8: 불러오기를 건너뛰어도 문자 권한은 한 번 묻는다 (안내 화면 → [나중에])
+      expect(find.text('카드 승인 문자 읽기 권한 안내'), findsOneWidget);
+      await tester.tap(find.text('나중에'));
+      await tester.pumpAndSettle();
       expect(find.byTooltip('메뉴'), findsOneWidget);
       expect(find.text('카드 문자 설정'), findsNothing); // 따로 또 묻지 않음
     });
