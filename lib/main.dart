@@ -466,11 +466,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   /// 문자 권한 켜기 (2.1.8 메인 안내 버튼·첫 실행): 메뉴를 거치지 않고 바로 안내 화면 → 휴대폰 권한 창.
   /// 영구 거부라 창이 안 뜨면 앱 정보 화면으로
   Future<void> _enableSms() async {
-    if (_perms.smsBlocked) {
-      await Native.openAppSettings();
-    } else {
-      await requestSmsWithDisclosure(context);
-    }
+    await requestSmsOrSettings(context);
     await _refreshPerms();
   }
 
@@ -2437,11 +2433,9 @@ class _BudgetTable extends StatelessWidget {
         const SizedBox(height: 2),
         // 미분류가 남아 있으면 숫자가 틀린 채로 보이지 않게 표를 가리고 안내를 덮는다 (2.1.1, 크기는 그대로 둬서 화면이 안 출렁임)
         Stack(children: [
+          // 2.1.9: 미분류가 있으면 표 자리를 비워 두지 않고 파란 안내만 (표 높이의 절반쯤으로 줄어 아래 미분류가 더 보임)
           Visibility(
             visible: pendingCount == 0,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
             child: Table(
           border: TableBorder.all(color: kLine, borderRadius: BorderRadius.circular(6)),
           columnWidths: const {
@@ -2483,7 +2477,7 @@ class _BudgetTable extends StatelessWidget {
           ],
             ),
           ),
-          if (pendingCount > 0) const Positioned.fill(child: PendingCover()),
+          if (pendingCount > 0) const PendingCover(),
         ]),
         if (budget.opsInvalid)
           const Padding(

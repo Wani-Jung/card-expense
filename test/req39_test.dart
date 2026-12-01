@@ -323,32 +323,33 @@ void main() {
     testWidgets('위쪽 고정 + 구분선, 아래만 스크롤, 가로 스와이프 중 세로 이동 없음', (tester) async {
       await pumpHome(tester);
       // 요약표('수립')는 스크롤 영역 밖
-      expect(find.ancestor(of: find.text('수립'), matching: find.byType(Scrollable)), findsNothing);
+      expect(find.ancestor(of: find.text('1개월 ▾'), matching: find.byType(Scrollable)), findsNothing);
       expect(find.ancestor(of: find.text('분류 대기 30건'), matching: find.byType(Scrollable)), findsOneWidget);
-      final top = tester.getTopLeft(find.text('수립'));
+      final top = tester.getTopLeft(find.text('1개월 ▾'));
 
       // 아래 영역을 올려도 요약표는 그대로
       await tester.drag(find.text('분류 대기 30건'), const Offset(0, -400));
       await tester.pumpAndSettle();
       expect(lowerScroll(tester).pixels, greaterThan(0));
-      expect(tester.getTopLeft(find.text('수립')), top);
+      expect(tester.getTopLeft(find.text('1개월 ▾')), top);
       lowerScroll(tester).jumpTo(0);
       await tester.pumpAndSettle();
 
       // 요약표 가로 스와이프(살짝 대각선): 다음 달로 넘어가고 아래 스크롤은 0 그대로
       final now = DateTime.now();
       final next = DateTime(now.year, now.month + 1);
-      await tester.drag(find.text('수립'), const Offset(-200, 20));
+      await tester.drag(find.byType(PendingCover), const Offset(-200, 20));
       await tester.pumpAndSettle();
       expect(find.text('${next.year}년 ${next.month}월'), findsOneWidget);
       expect(lowerScroll(tester).pixels, 0);
-      expect(tester.getTopLeft(find.text('수립')), top);
+      expect(tester.getTopLeft(find.text('1개월 ▾')), top);
     });
 
     testWidgets('작은 화면(고정 영역이 절반 넘음)은 전체 스크롤', (tester) async {
-      await pumpHome(tester, height: 1500); // 500dp
+      // 2.1.9: 미분류가 있으면 표 대신 낮은 파란 안내라 고정 영역이 작아짐 → 더 작은 화면으로
+      await pumpHome(tester, height: 1050); // 350dp
       await tester.pumpAndSettle();
-      expect(find.ancestor(of: find.text('수립'), matching: find.byType(Scrollable)), findsOneWidget);
+      expect(find.ancestor(of: find.text('1개월 ▾'), matching: find.byType(Scrollable)), findsOneWidget);
     });
   });
 

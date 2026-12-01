@@ -204,7 +204,9 @@ Future<bool> ensureSmsForImport(
     if (!await (request ?? requestSmsWithDisclosure)(context)) return false;
     // 권한 창이 닫히면 앱이 다시 앞으로 온다. 혹시 신호를 놓쳐도 1분 뒤에는 상태만 보고 끝낸다
     for (var i = 0; i < 120 && !resumed.isCompleted; i++) {
-      if ((await check()).sms == true) return true;
+      final st = await check();
+      if (st.sms == true) return true;
+      if (st.smsBlocked && i > 0) return false; // 창 없이 바로 거부로 끝남 (다시 묻지 않음)
       await Future.any([resumed.future, Future<void>.delayed(const Duration(milliseconds: 500))]);
     }
     return (await check()).sms == true;

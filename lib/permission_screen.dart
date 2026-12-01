@@ -82,13 +82,8 @@ class _PermissionScreenState extends State<PermissionScreen> with WidgetsBinding
 
   Future<void> _setSms(bool on) async {
     if (!on) return _turnOff('문자 읽기', Native.openAppSettings);
-    // 영구 거부면 권한 창이 안 뜨므로 앱 설정 화면으로
-    if (widget.perms().smsBlocked) {
-      await widget.returnMark?.call(true);
-      await Native.openAppSettings();
-    } else {
-      await requestSmsWithDisclosure(context);
-    }
+    // 안내 → 권한 창. 창이 안 뜨는 상태(다시 묻지 않음)면 앱 정보 화면으로 (2.1.9 공용)
+    await requestSmsOrSettings(context);
     await widget.refresh();
   }
 

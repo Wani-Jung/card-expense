@@ -21,6 +21,9 @@ class MainActivity : FlutterActivity() {
     // 미분류 알림을 눌러 열 화면. Flutter 가 takeOpenTarget 으로 가져간다.
     private var openTarget: String? = null
 
+    // 문자 권한 요청 시각 (창 없이 바로 거부됐는지 보려고)
+    private var smsAskedAt = 0L
+
     // 알림 권한 요청 결과를 기다리는 Flutter 쪽 응답
     private var notificationResult: MethodChannel.Result? = null
 
@@ -95,13 +98,15 @@ class MainActivity : FlutterActivity() {
                         checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
                     }
                     status["sms"] = granted
-                    // 요청한 적이 있는데 다시 물을 수 없으면 영구 거부 → 앱 정보 화면에서 켜야 한다
-                    status["smsBlocked"] = !granted && CardSms.smsRequested(this) &&
-                        SmsInbox.smsPermissions.none { shouldShowRequestPermissionRationale(it) }
+                    // 2.1.9: 마지막 요청이 권한 창도 안 뜨고 바로 거부로 끝났을 때만 영구 거부로 본다.
+                    // (예전엔 '요청한 적 있음 + 설명 표시 안 함'으로 봤는데, 권한 창을 뒤로가기로 닫아도 그렇게 돼서
+                    //  다시 누르면 창 대신 앱 정보로 가 버렸다)
+                    status["smsBlocked"] = !granted && CardSms.smsSkipped(this)
                     result.success(status)
                 }
                 "requestSmsPermission" -> {
                     CardSms.markSmsRequested(this)
+                    smsAskedAt = android.os.SystemClock.elapsedRealtime()
                     requestPermissions(SmsInbox.smsPermissions, 1)
                     result.success(null)
                 }
@@ -178,6 +183,12 @@ class MainActivity : FlutterActivity() {
             notificationResult?.success(UnclassifiedReminder.canNotify(this))
             notificationResult = null
             return
+        }
+        if (requestCode == 1) {
+            val granted = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            // 창이 떴다면 사람이 누르는 데 시간이 걸린다. 아주 빨리 거부로 돌아왔으면 창 없이 끝난 것(다시 묻지 않음)
+            val quick = android.os.SystemClock.elapsedRealtime() - smsAskedAt < 350
+            CardSms.setSmsSkipped(this, !granted && quick)
         }
         channel?.invokeMethod("permissionsChanged", null)
     }

@@ -52,6 +52,10 @@ object CardSms {
     fun smsRequested(ctx: Context) = prefs(ctx).getBoolean(KEY_SMS_REQUESTED, false)
     fun markSmsRequested(ctx: Context) = prefs(ctx).edit().putBoolean(KEY_SMS_REQUESTED, true).apply()
 
+    /** 마지막 문자 권한 요청이 창도 안 뜨고 바로 거부로 끝났는지 (= 다시 묻지 않음, 앱 정보에서 켜야 함). 2.1.9 */
+    fun smsSkipped(ctx: Context) = prefs(ctx).getBoolean("sms_skipped", false)
+    fun setSmsSkipped(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean("sms_skipped", v).apply()
+
     private fun compact(text: String) = text.replace(Regex("""\s+"""), "")
 
     /** 본문에 "카드번호4자리+승인"(또는 취소)이 있는지. (Dart hasCardApproval 과 같게) */

@@ -86,6 +86,21 @@ Future<bool> requestSmsWithDisclosure(BuildContext context) async {
   return true;
 }
 
+/// 문자 권한 켜기 (2.1.9): 안내 화면 → 권한 창. 창이 안 뜨는 상태(다시 묻지 않음)면 앱 정보 화면으로.
+/// 뒤로가기로 창을 닫았어도 다음에 누르면 다시 창이 뜬다
+Future<void> requestSmsOrSettings(BuildContext context, {Future<PermStatus> Function()? status}) async {
+  final check = status ?? Native.permissionStatus;
+  if ((await check()).smsBlocked) {
+    await Native.openAppSettings();
+    return;
+  }
+  if (!context.mounted || !await requestSmsWithDisclosure(context)) return;
+  // 창 없이 바로 거부로 끝났는지 잠깐 기다려 본다
+  await Future<void>.delayed(const Duration(milliseconds: 700));
+  final st = await check();
+  if (st.sms != true && st.smsBlocked) await Native.openAppSettings();
+}
+
 /// 알림 접근 설정 화면 열기: 안내 화면 → [동의하고 계속]일 때만 설정 화면으로. 동의했으면 true.
 Future<bool> openNotificationAccessWithDisclosure(BuildContext context) async {
   if (!await _showDisclosure(
