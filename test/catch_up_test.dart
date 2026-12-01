@@ -80,7 +80,7 @@ void main() {
     expect(fn.contains('ignoredHits'), isFalse); // 되살리기 창 없음
   });
 
-  test('새로고침: 문자 권한 + 불러오기 한 적 있으면 마지막 확인 이후 전부, 결과 늘 알림 / 안 했으면 안내 팝업', () {
+  test('새로고침: 문자 권한 꺼짐 → 권한 팝업(아무것도 안 가져옴) / 불러오기 안 했음 → 불러오기 팝업 / 그 밖엔 마지막 확인 이후 전부', () {
     final main = File('lib/main.dart').readAsStringSync().replaceAll('\r\n', '\n');
     expect(RegExp(r'onRefresh: _pullRefresh').allMatches(main).length, 2);
     expect(main.contains('onRefresh: _onResume'), isFalse);
@@ -91,6 +91,10 @@ void main() {
     expect(fn.contains('refreshRange'), isFalse); // 보고 있는 달만 읽는 안은 철회
     expect(fn, contains("if (_perms.sms != true"));
     expect(fn, contains('smsCheckedAt == null')); // 기준점 없으면 팝업
+    expect(fn, contains('kRefreshNeedSmsTitle'));
+    // 권한이 꺼져 있으면 알림 감지로 쌓인 것도 안 가져옴: 권한 확인이 _drain 보다 먼저, 팝업 뒤 return
+    expect(fn.indexOf('_perms.sms != true'), lessThan(fn.indexOf('_drain()')));
+    expect(kRefreshNeedImportBody, contains('이후의 카드 문자를 찾아 채워요'));
     expect(fn, contains('kRefreshNothing'));
   });
 }

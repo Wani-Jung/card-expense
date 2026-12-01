@@ -595,15 +595,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// 메인 아래로 당겨 새로고침 (2.1.7): 앱 열 때와 같은 일 + 문자 권한으로 마지막 확인 이후를 전부 훑어 놓친 카드 문자를 채운다.
-  /// 직접 당긴 거라 결과를 늘 알려 준다. '지난 문자 불러오기'를 한 번도 안 했으면(기준점 없음) 먼저 하라고 안내 팝업.
-  /// 문자 권한이 없으면 알림 감지로 쌓인 것만(예전과 같음)
+  /// 메인 아래로 당겨 새로고침 (2.1.7). 문자 권한으로만 채운다(알림 감지 아님).
+  /// - 문자 권한 꺼짐: 아무것도 안 가져오고 '문자 권한을 켜 주세요' 팝업 → [권한 켜기]면 안내 화면 → 권한 창 →
+  ///   허용되면 바로 지난 문자 불러오기(기간 고르기). 이미 불러오기를 한 적 있으면 마지막 확인 이후를 채운다
+  /// - 권한 켜짐 + 불러오기를 안 했음(기준점 없음): '지난 문자 불러오기를 먼저 해 주세요' 팝업 → [불러오기]
+  /// - 권한 켜짐 + 기준점 있음: 마지막 확인 이후 전부 훑어 채우고 결과를 늘 스낵바로
   Future<void> _pullRefresh() async {
+    await _refreshPerms();
+    if (_importing || !mounted) return;
+    if (_perms.sms != true) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => NoticeDialog(
+          icon: const NoticeInfoIcon(),
+          title: kRefreshNeedSmsTitle,
+          body: kRefreshNeedSmsBody,
+          okLabel: '권한 켜기',
+          cancelLabel: '닫기',
+          onOk: () => unawaited(_enableSmsThenFill()),
+        ),
+      );
+      return;
+    }
     await _drain();
     await _takeShared();
-    await _refreshPerms();
     await _refreshNotif();
-    if (_perms.sms != true || _importing) return;
     if (widget.store.smsCheckedAt == null) {
       if (!mounted) return;
       await showDialog<void>(
@@ -622,6 +638,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final added = await _catchUpInbox(quiet: true);
     _toast(added > 0 ? importAddedMessage(added, 0) : kRefreshNothing);
   }
+
+  /// 새로고침 팝업 [권한 켜기]: 처음이면 권한 → 지난 문자 불러오기(메뉴와 같은 흐름), 불러온 적 있으면 권한 → 마지막 확인 이후 채우기
+  Future<void> _enableSmsThenFill() async {
+    if (widget.store.smsCheckedAt == null) return _importInbox();
+    if (!await ensureSmsForImport(context)) return;
+    await _refreshPerms();
+    final added = await _catchUpInbox(quiet: true);
+    _toast(added > 0 ? importAddedMessage(added, 0) : kRefreshNothing);
+  }
+
 
 
   Future<void> _refreshNotif() async {

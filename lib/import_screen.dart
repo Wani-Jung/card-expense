@@ -124,7 +124,11 @@ const kRefreshNothing = '새 카드 문자가 없어요';
 
 /// 새로고침했는데 '지난 문자 불러오기'를 한 번도 안 했을 때 안내 팝업 (2.1.7)
 const kRefreshNeedImportTitle = '지난 문자 불러오기를 먼저 해 주세요';
-const kRefreshNeedImportBody = '지난 문자 불러오기를 한 번 하면,\n그 뒤로는 새로고침할 때\n놓친 카드 문자를 찾아 채워요.';
+const kRefreshNeedImportBody = '지난 문자 불러오기를 한 번 하면,\n그 뒤로는 새로고침할 때\n이후의 카드 문자를 찾아 채워요.';
+
+/// 새로고침했는데 문자 권한이 꺼져 있을 때 안내 팝업 (2.1.7). [권한 켜기] → 안내 화면 → 권한 창 → 지난 문자 불러오기
+const kRefreshNeedSmsTitle = '문자 권한을 켜 주세요';
+const kRefreshNeedSmsBody = '새로고침으로 카드 문자를 채우려면\n문자 읽기 권한이 필요해요.';
 
 /// 자동 확인을 해도 되는지
 bool catchUpAllowed({required DateTime? mark, required bool? smsGranted, required String digits}) =>
