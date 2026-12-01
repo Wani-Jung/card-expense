@@ -595,25 +595,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// 메인 아래로 당겨 새로고침 (2.1.7): 앱 열 때와 같은 일 + 문자 권한이 있으면 보고 있는 기간의 문자함을 직접 읽어
-  /// 새 카드 문자를 넣는다(불러오기 여부·알림 감지와 상관없이 — 같은 기간인데 일부만 들어오는 일이 없게).
-  /// 직접 당긴 거라 결과를 늘 알려 준다. 기준점은 여기서 새로 만들지 않는다(앱 열 때 자동 확인은 불러오기를 한 사람만)
+  /// 메인 아래로 당겨 새로고침 (2.1.7): 앱 열 때와 같은 일 + 문자 권한으로 마지막 확인 이후를 전부 훑어 놓친 카드 문자를 채운다.
+  /// 직접 당긴 거라 결과를 늘 알려 준다. '지난 문자 불러오기'를 한 번도 안 했으면(기준점 없음) 먼저 하라고 안내 팝업.
+  /// 문자 권한이 없으면 알림 감지로 쌓인 것만(예전과 같음)
   Future<void> _pullRefresh() async {
     await _drain();
     await _takeShared();
     await _refreshPerms();
     await _refreshNotif();
-    var added = await _catchUpInbox(quiet: true);
-    if (_perms.sms != true || widget.digits.isEmpty || _importing) return;
-    final r = refreshRange(_view.months(_period), DateTime.now());
-    if (r != null) {
-      try {
-        final p = await previewImportRange(r.start, r.end, digits: widget.digits, existing: _byId);
-        added += await _addParsed(p.report.fresh, fromStore: true);
-      } catch (_) {}
+    if (_perms.sms != true || _importing) return;
+    if (widget.store.smsCheckedAt == null) {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => NoticeDialog(
+          icon: const NoticeInfoIcon(),
+          title: kRefreshNeedImportTitle,
+          body: kRefreshNeedImportBody,
+          okLabel: '불러오기',
+          cancelLabel: '닫기',
+          onOk: () => unawaited(_importInbox()),
+        ),
+      );
+      return;
     }
+    final added = await _catchUpInbox(quiet: true);
     _toast(added > 0 ? importAddedMessage(added, 0) : kRefreshNothing);
   }
+
 
   Future<void> _refreshNotif() async {
     _notifGranted = await Native.notificationsEnabled();
