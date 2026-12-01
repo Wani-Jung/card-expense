@@ -194,6 +194,10 @@ class Store {
 
   Future<void> setSmsCheckedAt(DateTime t) => _prefs.setInt('sms_checked_at_v1', t.millisecondsSinceEpoch);
 
+  /// '지난 문자 불러오기'(메뉴·처음 설정)를 한 번이라도 했는지 (2.1.7, 안 했으면 내역 부분에 불러오기 버튼을 보일 수 있음)
+  bool get smsImported => _prefs.getBool('sms_imported_v1') ?? false;
+  Future<void> setSmsImported() => _prefs.setBool('sms_imported_v1', true);
+
 
   /// 오늘의 안전 OX 저장 (같은 shared_preferences)
   QuizStore get quiz => QuizStore(_prefs);

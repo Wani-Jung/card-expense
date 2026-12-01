@@ -188,6 +188,7 @@ class _CardExpenseAppState extends State<CardExpenseApp> {
                 if (p.end != null) {
                   await widget.store.setSmsCheckedAt(catchUpMarkAfter(widget.store.smsCheckedAt, p.end!, DateTime.now()));
                 }
+                await widget.store.setSmsImported();
                 return n;
               },
               onDone: (a) => setState(() {
@@ -567,9 +568,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _takeShared();
     await _refreshNotif();
     await _catchUpInbox();
+    await _checkImportHint();
   }
 
   bool _catchingUp = false;
+
+  /// 내역 부분 [지난 문자 불러오기] 버튼 (2.1.7): 문자 권한 켜짐 + 불러오기를 한 번도 안 했고 + 문자함에 넣을 카드 문자가 있을 때만.
+  /// 있다는 사실·건수는 따로 알리지 않는다(버튼만)
+  bool _importHint = false;
+  Future<void> _checkImportHint() async {
+    var show = false;
+    if (!widget.store.smsImported && _perms.sms == true && widget.digits.isNotEmpty && !_importing) {
+      try {
+        show = await hasImportable(digits: widget.digits, existing: _byId);
+      } catch (_) {}
+    }
+    if (mounted && show != _importHint) setState(() => _importHint = show);
+  }
 
   /// 앱 열 때 자동 확인(2.1.7): 마지막 확인 이후 문자함을 훑어 놓친 승인 문자를 분류 대기에 넣는다.
   /// 규칙은 import_screen.dart '앱 열 때 자동 확인' 참고. 새로 넣은 게 있을 때만 스낵바
@@ -971,6 +986,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (p.end != null) {
       await widget.store.setSmsCheckedAt(catchUpMarkAfter(widget.store.smsCheckedAt, p.end!, DateTime.now()));
     }
+    await widget.store.setSmsImported();
+    if (_importHint && mounted) setState(() => _importHint = false);
     if (!mounted) return;
     if (r.ignoredHits.isNotEmpty) {
       await _showResult(
@@ -1460,6 +1477,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (otherPending > 0) _OtherPendingLine(count: otherPending, onTap: _openUnclassified),
           // 2.1.2: 다른 달 줄과 내역 사이 여백 줄임 (예전 12)
           if (pending.isNotEmpty || otherPending > 0) const SizedBox(height: 2),
+          if (_importHint)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: OutlinedButton.icon(
+                key: const ValueKey('import_hint'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                icon: const Icon(Icons.history),
+                label: const Text('지난 문자 불러오기'),
+                onPressed: _importInbox,
+              ),
+            ),
           if (showCheck)
             _CheckBanner(
               count: issues.length,

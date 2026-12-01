@@ -140,6 +140,15 @@ DateTime? seedMarkFrom(Iterable<DateTime> dates) {
   return latest;
 }
 
+/// 불러오기 버튼을 보일지 (2.1.7): 문자 권한이 켜져 있고 불러오기를 한 번도 안 했을 때, 최근 1년(불러오기 기본 기간)
+/// 문자함에 아직 안 들어온 카드 승인 문자가 있는지만 조용히 본다. 넣지 않고, 몇 건인지도 보여 주지 않는다
+Future<bool> hasImportable({required String digits, required Map<String, Expense> existing, DateTime? now}) async {
+  final r = defaultImportRange(now ?? DateTime.now());
+  final q = importQueryRange(r.from, r.to);
+  final p = await previewImportRange(q.start, q.end, digits: digits, existing: existing);
+  return p.report.fresh.isNotEmpty;
+}
+
 /// 자동 확인을 해도 되는지
 bool catchUpAllowed({required DateTime? mark, required bool? smsGranted, required String digits}) =>
     mark != null && smsGranted == true && digits.isNotEmpty;
