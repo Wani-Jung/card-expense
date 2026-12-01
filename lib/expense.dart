@@ -169,7 +169,6 @@ class Store {
   bool get cancelFixDone => _prefs.getBool('cancel_fix_v1') ?? false;
   Future<void> setCancelFixDone() => _prefs.setBool('cancel_fix_v1', true);
 
-  /// 권한 설정 > '앱에서 사용' 스위치. 기본값은 둘 다 켜짐
   /// 요약표 단위 (만원/천원/원, REQ-50). 기본 만원
   MoneyUnit get moneyUnit => MoneyUnit.byName(_prefs.getString('money_unit_v1'));
   Future<void> setMoneyUnit(MoneyUnit u) => _prefs.setString('money_unit_v1', u.name);
@@ -187,12 +186,14 @@ class Store {
   bool get notifAsked => _prefs.getBool('notif_asked_v1') ?? false;
   Future<void> setNotifAsked() => _prefs.setBool('notif_asked_v1', true);
 
-  bool get useListener => _prefs.getBool('use_listener_v1') ?? true;
-  bool get useSms => _prefs.getBool('use_sms_v1') ?? true;
-  Future<void> setUse({bool? listener, bool? sms}) async {
-    if (listener != null) await _prefs.setBool('use_listener_v1', listener);
-    if (sms != null) await _prefs.setBool('use_sms_v1', sms);
+  /// 문자함을 마지막으로 확인한 시점(2.1.7 앱 열 때 자동 확인 기준점). '지난 문자 불러오기'를 한 번도 안 했으면 null
+  DateTime? get smsCheckedAt {
+    final ms = _prefs.getInt('sms_checked_at_v1');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
   }
+
+  Future<void> setSmsCheckedAt(DateTime t) => _prefs.setInt('sms_checked_at_v1', t.millisecondsSinceEpoch);
+
 
   /// 오늘의 안전 OX 저장 (같은 shared_preferences)
   QuizStore get quiz => QuizStore(_prefs);

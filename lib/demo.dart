@@ -115,8 +115,6 @@ Future<void> seedDemo(SharedPreferences p, {DateTime? now, bool pending = true, 
   await p.setString('quiz_last_day_v1', quizDay(n));
   await p.setString('money_unit_v1', MoneyUnit.won.name);
   await p.setBool('notif_asked_v1', true);
-  // 알림 감지 '앱에서 사용'을 꺼서 권한 배너가 안 뜨게 (에뮬레이터엔 알림 접근 권한이 없음)
-  await p.setBool('use_listener_v1', false);
   await p.setInt('update_checked_at', n.millisecondsSinceEpoch);
 }
 

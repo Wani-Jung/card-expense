@@ -151,40 +151,48 @@ void main() {
       expect(calls, contains('openNotificationAccessSettings'));
     });
 
-    testWidgets('권한 설정: 알림 감지 켜기 → 안내 먼저, [나중에]면 설정 화면 안 열고 다른 기능 그대로', (tester) async {
+    testWidgets('권한 설정(2.1.7): 스위치 = 시스템 권한. 알림 감지 켜기 → 안내 먼저, 끄기 → 설정에서 끄라는 팝업', (tester) async {
       phone(tester);
-      SharedPreferences.setMockInitialValues({'use_listener_v1': false});
-      final store = await Store.open();
+      var perms = const PermStatus(listener: false, sms: true);
       final changes = ValueNotifier(0);
       await tester.pumpWidget(
         MaterialApp(
-          home: PermissionScreen(
-            store: store,
-            perms: () => const PermStatus(listener: false),
-            changes: changes,
-            refresh: () async {},
-            onUsageChanged: () async {},
-          ),
+          home: PermissionScreen(perms: () => perms, changes: changes, refresh: () async {}),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(Switch).first);
+      // 문자 읽기가 위, 알림 감지(보조)가 아래. 스위치는 시스템 권한 그대로
+      expect(tester.getTopLeft(find.text('문자 읽기')).dy, lessThan(tester.getTopLeft(find.text('알림 감지')).dy));
+      final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
+      expect(switches.map((s) => s.value), [true, false]);
+      expect(find.text('앱에서 사용'), findsNothing);
+
+      // 알림 감지 켜기 → 안내 → [나중에]면 설정 화면 안 엶
+      await tester.tap(find.byType(Switch).last);
       await tester.pumpAndSettle();
       expect(find.text('카드 승인 알림 읽기 권한 안내'), findsOneWidget);
       await tester.tap(find.text('나중에'));
       await tester.pumpAndSettle();
       expect(calls, isNot(contains('openNotificationAccessSettings')));
-      // '앱에서 사용' 스위치는 켜진 채 (권한만 나중에)
-      expect(store.useListener, isTrue);
-      expect(find.text('권한 설정'), findsOneWidget);
-
-      // [설정 열기] 버튼도 안내부터
-      await tester.tap(find.text('설정 열기'));
+      // 다시 켜기 → [동의하고 계속] → 설정 화면
+      await tester.tap(find.byType(Switch).last);
       await tester.pumpAndSettle();
-      expect(find.text('카드 승인 알림 읽기 권한 안내'), findsOneWidget);
       await tester.tap(find.text('동의하고 계속'));
       await tester.pumpAndSettle();
       expect(calls, contains('openNotificationAccessSettings'));
+
+      // 문자 읽기 끄기 → '휴대폰 설정에서 끌 수 있어요' → [취소]면 아무것도 안 함, [설정 열기]면 앱 설정 화면
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(find.text(kPermOffTitle), findsOneWidget);
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(calls, isNot(contains('openAppSettings')));
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('설정 열기'));
+      await tester.pumpAndSettle();
+      expect(calls, contains('openAppSettings'));
     });
   });
 }

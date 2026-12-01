@@ -26,7 +26,10 @@ class ImportPreview {
 
   /// 진단용: 그중 발신번호가 맞아서 찾은 승인 건 수
   final int bySender;
-  const ImportPreview(this.scan, this.report, {this.unique, this.bySender = 0});
+
+  /// 읽은 기간의 끝(미포함). 불러오기를 하면 여기까지를 '확인한 시점'으로 기억한다(2.1.7 자동 확인 기준점)
+  final DateTime? end;
+  const ImportPreview(this.scan, this.report, {this.unique, this.bySender = 0, this.end});
 
   /// 기간 안의 승인 문자 (새 + 중복 + 무시했던)
   int get approvals => unique ?? report.fresh.length + report.dup + report.ignoredHits.length;
@@ -96,8 +99,29 @@ Future<ImportPreview> previewImportRange(
   required Map<String, Expense> existing,
 }) async {
   final scan = inRangeOnly(await Native.readSmsInbox(start, end), start, end);
-  return importPreviewOf(scan, digits: digits, existing: existing);
+  return importPreviewOf(scan, digits: digits, existing: existing, end: end);
 }
+
+// ---------------- 앱 열 때 자동 확인 (2.1.7) ----------------
+// 알림 감지가 끊겨 놓친 문자를 메우려고, 앱을 열 때(그리고 문자 읽기를 켰을 때) 문자함을 한 번 훑는다.
+// - '지난 문자 불러오기'를 한 번이라도 한 사람만(기준점이 있어야). 처음엔 사용자가 기간을 직접 고른다(REQ-69)
+// - 기준점 날짜 0시(그날 포함)부터 지금까지 전부. 기간 제한 없음(카드 승인 문자만이라 양이 적다)
+// - 새 문자만 넣는다. 무시했던 문자는 그대로 두고 되살리기 창도 안 띄운다
+// - 문자 권한이 켜져 있을 때만. 꺼져 있던 동안은 기준점이 멈춰 있다가 켜면(앱으로 돌아오면) 몰아서 채운다
+
+/// 불러오기·자동 확인 뒤 새 기준점: 읽은 끝과 지금 중 이른 쪽. 예전 기준점보다 뒤로 가지는 않는다
+DateTime catchUpMarkAfter(DateTime? old, DateTime readEnd, DateTime now) {
+  final m = readEnd.isAfter(now) ? now : readEnd;
+  return old != null && old.isAfter(m) ? old : m;
+}
+
+/// 자동 확인으로 읽을 기간: [기준점 날짜 0시, 지금+1분)
+({DateTime start, DateTime end}) catchUpRange(DateTime mark, DateTime now) =>
+    (start: _day(mark), end: now.add(const Duration(minutes: 1)));
+
+/// 자동 확인을 해도 되는지
+bool catchUpAllowed({required DateTime? mark, required bool? smsGranted, required String digits}) =>
+    mark != null && smsGranted == true && digits.isNotEmpty;
 
 /// 고른 기간 [start, end) 밖의 문자는 버린다 (REQ-69). 네이티브도 거르지만, 저장소마다 날짜 칸·단위가 달라
 /// 혹시 넘어온 게 있어도 미리보기·불러오기 둘 다에 안 들어가게 한 번 더.
@@ -112,7 +136,7 @@ InboxScan inRangeOnly(InboxScan scan, DateTime start, DateTime end) {
 /// 읽어 온 문자를 분류한다 (REQ-59). 같은 문자가 SMS 와 RCS 후보 저장소 등에서 두 번 읽히면 **한 번만** 센다 —
 /// 그래야 미리보기('새 n · 중복 n')와 불러온 뒤 결과 알림의 숫자가 같다. 중복은 이미 저장된 내역과 겹친 것만.
 /// 승인 문자로 읽히는 건 승인 id 로, 아닌 건 본문으로 같은지 본다.
-ImportPreview importPreviewOf(InboxScan scan, {required String digits, required Map<String, Expense> existing}) {
+ImportPreview importPreviewOf(InboxScan scan, {required String digits, required Map<String, Expense> existing, DateTime? end}) {
   final seen = <String>{};
   final unique = <RawSms>[];
   final senderIds = <String>{}; // 발신번호로 찾은 승인 건 (어느 저장소에서든 한 번이라도)
@@ -127,6 +151,7 @@ ImportPreview importPreviewOf(InboxScan scan, {required String digits, required 
     report,
     unique: report.fresh.length + report.dup + report.ignoredHits.length,
     bySender: senderIds.length,
+    end: end,
   );
 }
 

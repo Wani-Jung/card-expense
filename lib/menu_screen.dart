@@ -59,18 +59,15 @@ class MenuScreen extends StatefulWidget {
   /// null(스토어판)이면 '업데이트 확인' 대신 누를 수 없는 '버전 정보'만 보인다.
   final Future<void> Function()? onUpdate;
 
-  /// 권한 설정에서 문자 읽기를 끄면 지난 문자 불러오기를 흐리게
-  final bool Function() importEnabled;
-
   /// 카드 문자 설정 (카드번호·발신번호). 저장하고 돌아오면 설명의 현재 값을 다시 읽는다.
   final Future<void> Function() onSettings;
   final String Function() cardSummary;
 
-  /// 권한 설정. 설명은 "알림 감지 켜짐 · 문자 읽기 켜짐" 같은 현재 상태 요약
+  /// 권한 설정. 설명은 "문자 읽기 켜짐 · 알림 감지 꺼짐" 같은 현재 상태 요약(시스템 권한 그대로)
   final Future<void> Function() onPermissions;
   final String Function() permSummary;
 
-  /// 문자 권한이 없거나 '문자 읽기 · 앱에서 사용'을 꺼 뒀으면 true → '권한 설정' 오른쪽에 노란 느낌표 (2.1.1)
+  /// 문자 읽기 권한이 꺼져 있으면 true → '권한 설정' 오른쪽에 노란 느낌표 (2.1.1, 2.1.7 부터 시스템 권한만)
   final bool Function() permAlert;
 
   /// 실험실 (안전 OX Quiz·법령 Quiz 4종). 설명은 안의 항목 이름
@@ -90,7 +87,6 @@ class MenuScreen extends StatefulWidget {
     required this.onPaste,
     required this.onVendors,
     this.onUpdate,
-    required this.importEnabled,
     required this.onSettings,
     required this.cardSummary,
     required this.onPermissions,
@@ -210,7 +206,6 @@ class _MenuScreenState extends State<MenuScreen> {
     const line = Divider(height: 1, thickness: 0.5);
 
     final c = w.counts();
-    final importOn = w.importEnabled();
 
     return Scaffold(
       appBar: AppBar(title: const Text('메뉴')),
@@ -233,7 +228,7 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
           ),
           if (_expanded == 'records') ...[
-            sub(Icons.history, '지난 문자 불러오기', importOn ? openThen(w.onImport) : null, bold: true),
+            sub(Icons.history, '지난 문자 불러오기', openThen(w.onImport), bold: true),
             sub(Icons.content_paste, '문자 붙여넣기', openThen(w.onPaste)),
             sub(Icons.inbox_outlined, '미분류 내역', openThen(w.onUnclassified), trailing: badge(c.pending, alert: true)),
             sub(Icons.rule, '확인 필요 내역', openThen(w.onCheck), trailing: badge(c.check, alert: true)),

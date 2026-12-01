@@ -459,7 +459,6 @@ void main() {
             onPaste: noop,
             onVendors: noop,
             onUpdate: noop,
-            importEnabled: () => true,
             onSettings: noop,
             cardSummary: () => '카드 0000',
             onPermissions: noop,

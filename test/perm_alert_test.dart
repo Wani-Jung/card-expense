@@ -7,13 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 2.1.1: 문자 권한이 없거나 '문자 읽기 · 앱에서 사용'을 꺼 뒀으면 메뉴 '권한 설정' 오른쪽과 권한 설정 화면 '문자 읽기' 제목 옆에 노란 느낌표
+/// 2.1.1·2.1.7: 문자 읽기 시스템 권한이 꺼져 있으면 메뉴 '권한 설정' 오른쪽과 권한 설정 화면 '문자 읽기' 제목 옆에 노란 느낌표.
+/// 알림 감지(보조)만 꺼진 건 경고하지 않는다. 예전 '앱에서 사용' 스위치는 2.1.7 에서 없앰
 void main() {
-  Future<void> pumpHome(WidgetTester tester, {required bool smsGranted, bool useSms = true}) async {
+  Future<void> pumpHome(WidgetTester tester, {required bool smsGranted, bool listener = true, bool oldUseSmsOff = false}) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('card_expense/native'),
       (call) async => call.method == 'permissionStatus'
-          ? {'listener': true, 'sms': smsGranted, 'smsBlocked': false}
+          ? {'listener': listener, 'sms': smsGranted, 'smsBlocked': false}
           : null,
     );
     SharedPreferences.setMockInitialValues({
@@ -21,7 +22,7 @@ void main() {
       'sender_number': '1588-1600',
       'update_checked_at': DateTime.now().millisecondsSinceEpoch,
       'quiz_last_day_v1': quizDay(DateTime.now()),
-      'use_sms_v1': useSms,
+      if (oldUseSmsOff) 'use_sms_v1': false,
     });
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -66,12 +67,15 @@ void main() {
     expect(find.byType(PermAlertBadge), findsNothing);
   });
 
-  testWidgets('문자 읽기를 앱에서 꺼 둔 경우도 표시 (권한은 있어도)', (tester) async {
-    await pumpHome(tester, smsGranted: true, useSms: false);
-    expect(find.descendant(of: rowOf('권한 설정'), matching: find.byType(PermAlertBadge)), findsOneWidget);
-    await tester.tap(find.text('권한 설정'));
-    await tester.pumpAndSettle();
-    final card = find.ancestor(of: find.text('문자 읽기'), matching: find.byType(Card)).first;
-    expect(find.descendant(of: card, matching: find.byType(PermAlertBadge)), findsOneWidget);
+  testWidgets('알림 감지만 꺼짐: 경고 없음, 메뉴 설명은 시스템 권한 그대로', (tester) async {
+    await pumpHome(tester, smsGranted: true, listener: false);
+    expect(find.byType(PermAlertBadge), findsNothing);
+    expect(find.text('문자 읽기 켜짐 · 알림 감지 꺼짐'), findsOneWidget);
+  });
+
+  testWidgets('예전에 앱에서 문자 읽기를 꺼 뒀어도(use_sms_v1=false) 권한이 있으면 켜짐으로', (tester) async {
+    await pumpHome(tester, smsGranted: true, oldUseSmsOff: true);
+    expect(find.byType(PermAlertBadge), findsNothing);
+    expect(find.text('문자 읽기 켜짐 · 알림 감지 켜짐'), findsOneWidget);
   });
 }

@@ -185,6 +185,9 @@ class _CardExpenseAppState extends State<CardExpenseApp> {
                 final items = widget.store.loadItems();
                 final n = addParsedTo(items, p.report.fresh, fromStore: true);
                 if (n > 0) await widget.store.saveItems(items);
+                if (p.end != null) {
+                  await widget.store.setSmsCheckedAt(catchUpMarkAfter(widget.store.smsCheckedAt, p.end!, DateTime.now()));
+                }
                 return n;
               },
               onDone: (a) => setState(() {
@@ -401,12 +404,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Native.setHandler((method) async {
       if (method == 'onNewSms') await _drain();
       if (method == 'onShared') await _takeShared();
-      if (method == 'permissionsChanged') await _refreshPerms();
+      if (method == 'permissionsChanged') {
+        await _refreshPerms();
+        await _catchUpInbox();
+      }
       if (method == 'openTarget') await _openTarget();
     });
     // 네이티브 저장소가 비어 있을 수 있으니 시작할 때마다 맞춰 둔다.
     Native.setSettings(widget.digits, widget.sender);
-    Native.setUsage(listener: widget.store.useListener, sms: widget.store.useSms);
+    // 2.1.7: 예전 '앱에서 사용' 스위치는 없앴다. 꺼 뒀던 기기도 네이티브 쪽은 켜짐으로 맞춘다(시스템 권한만으로 결정)
+    Native.setUsage(listener: true, sms: true);
     _fixCancelsOnce();
     _onResume();
     // 스토어판은 자체 업데이트를 쓰지 않는다 (컴파일 시점 상수라 스토어 빌드에는 업데이트 코드가 안 들어감)
@@ -559,6 +566,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _takeShared();
     await _refreshPerms();
     await _refreshNotif();
+    await _catchUpInbox();
+  }
+
+  bool _catchingUp = false;
+
+  /// 앱 열 때 자동 확인(2.1.7): 마지막 확인 이후 문자함을 훑어 놓친 승인 문자를 분류 대기에 넣는다.
+  /// 규칙은 import_screen.dart '앱 열 때 자동 확인' 참고. 새로 넣은 게 있을 때만 스낵바
+  Future<void> _catchUpInbox() async {
+    final store = widget.store;
+    final mark = store.smsCheckedAt;
+    if (_catchingUp || _importing) return;
+    if (!catchUpAllowed(mark: mark, smsGranted: _perms.sms, digits: widget.digits)) return;
+    _catchingUp = true;
+    try {
+      final now = DateTime.now();
+      final r = catchUpRange(mark!, now);
+      final p = await previewImportRange(r.start, r.end, digits: widget.digits, existing: _byId);
+      final added = await _addParsed(p.report.fresh, fromStore: true);
+      await store.setSmsCheckedAt(catchUpMarkAfter(mark, now, now));
+      if (added > 0) _toast(importAddedMessage(added, 0));
+    } catch (_) {
+      // 읽기 실패(권한이 막 꺼짐 등)면 기준점을 그대로 두고 다음에 다시
+    } finally {
+      _catchingUp = false;
+    }
   }
 
   Future<void> _refreshNotif() async {
@@ -847,10 +879,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _importInboxFlow() async {
-    if (!widget.store.useSms) {
-      _toast('권한 설정에서 문자 읽기를 켜주세요');
-      return;
-    }
     if (_perms.sms != true) {
       // 안내 화면 → [동의하고 계속]일 때만 시스템 권한 창 → 허용되면 이어서 기간 고르는 화면 (REQ-69: 예전처럼
       // 권한을 처음 허용했다고 최근 1년을 미리보기 없이 불러오지 않는다). [나중에]·거부면 아무것도 안 함
@@ -873,6 +901,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _applyImport(ImportPreview p) async {
     final r = p.report;
     final added = await _addParsed(r.fresh, fromStore: true);
+    if (p.end != null) {
+      await widget.store.setSmsCheckedAt(catchUpMarkAfter(widget.store.smsCheckedAt, p.end!, DateTime.now()));
+    }
     if (!mounted) return;
     if (r.ignoredHits.isNotEmpty) {
       await _showResult(
@@ -1015,12 +1046,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onImport: _importInbox,
         onPaste: _openPaste,
         onVendors: _openVendors,
-        importEnabled: () => widget.store.useSms,
         onSettings: _openSettings,
         cardSummary: () => '카드 ${widget.digits} · 발신 ${widget.sender}',
         onPermissions: _openPermissions,
         permSummary: _permSummary,
-        permAlert: () => !widget.store.useSms || _perms.sms == false,
+        permAlert: () => permAlertOf(_perms),
         onLab: _openLab,
         // 메뉴에 그대로 있고, 결과(스낵바·업데이트 창)도 메뉴 위에서
         onUpdate: isStoreChannel ? _checkStoreUpdate : () => _checkUpdate(manual: true),
@@ -1181,25 +1211,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// 메뉴 > 권한 설정
   Future<void> _openPermissions() => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => PermissionScreen(
-          store: widget.store,
           perms: () => _perms,
           changes: _changes,
           refresh: _refreshPerms,
-          onUsageChanged: () async {
-            await Native.setUsage(listener: widget.store.useListener, sms: widget.store.useSms);
-            if (mounted) setState(() {});
-          },
         ),
       ));
 
-  /// 메뉴 '권한 설정' 설명: "알림 감지 켜짐 · 문자 읽기 켜짐"
-  String _permSummary() {
-    String part(String name, bool use, bool granted) => use ? (granted ? '$name 켜짐' : '$name 권한 필요') : '$name 꺼짐';
-    return [
-      part('알림 감지', widget.store.useListener, _perms.listener),
-      part('문자 읽기', widget.store.useSms, _perms.sms == true),
-    ].join(' · ');
-  }
+  /// 메뉴 '권한 설정' 설명 (2.1.7): "문자 읽기 켜짐 · 알림 감지 꺼짐" — 시스템 권한 그대로, 문자 읽기가 먼저
+  String _permSummary() => [
+        '문자 읽기 ${_perms.sms == true ? '켜짐' : '꺼짐'}',
+        '알림 감지 ${_perms.listener ? '켜짐' : '꺼짐'}',
+      ].join(' · ');
+
 
   // 메인 권한 배너(요약표 아래 '승인 문자 자동 감지를 위해 아래를 켜주세요')는 2.1.1 에서 없앴다:
   // 권한은 첫 실행 사전입력 3단계·불러오기·권한 설정에서 안내 화면과 함께 묻고, 상태는 메뉴 '권한 설정' 설명에 나온다.

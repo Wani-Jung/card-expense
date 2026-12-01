@@ -201,11 +201,13 @@ void main() {
       expect(find.text(title(now, PeriodMode.single)), findsOneWidget); // 보기는 저장 안 함 → 시작은 1개월
       await pickMode(tester, '1개월', periodModeLabel(PeriodMode.oddEven));
       expect(find.text(title(now, PeriodMode.oddEven, combined: true)), findsOneWidget);
+      // 합산 화면에서 바꾸면 '보던 달' = 그 묶음 첫째 달 (짝수 달에 돌리면 홀짝 묶음 첫째 달이 지난달이라 now 가 아님)
+      final viewed = periodMonths(now, PeriodMode.oddEven).first;
       await pickMode(tester, '홀짝', periodModeLabel(PeriodMode.evenOdd));
-      expect(find.text(title(now, PeriodMode.evenOdd, combined: true)), findsOneWidget);
+      expect(find.text(title(viewed, PeriodMode.evenOdd, combined: true)), findsOneWidget);
       await pickMode(tester, '짝홀', periodModeLabel(PeriodMode.single));
       // 합산 화면에서 1개월로 → 묶음 첫째 달 월 화면
-      expect(find.text(title(periodMonths(now, PeriodMode.evenOdd).first, PeriodMode.single)), findsOneWidget);
+      expect(find.text(title(periodMonths(viewed, PeriodMode.evenOdd).first, PeriodMode.single)), findsOneWidget);
     });
 
     testWidgets('연말 묶음: 12월에서 짝홀 → 12월~다음 해 1월 합산, 월 숫자를 누르면 그 달 월 화면', (tester) async {
