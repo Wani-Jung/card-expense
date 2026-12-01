@@ -573,11 +573,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// 앱 열 때 자동 확인(2.1.7): 마지막 확인 이후 문자함을 훑어 놓친 승인 문자를 분류 대기에 넣는다.
   /// 규칙은 import_screen.dart '앱 열 때 자동 확인' 참고. 새로 넣은 게 있을 때만 스낵바
-  Future<void> _catchUpInbox() async {
+  Future<int> _catchUpInbox({bool quiet = false}) async {
     final store = widget.store;
     final mark = store.smsCheckedAt;
-    if (_catchingUp || _importing) return;
-    if (!catchUpAllowed(mark: mark, smsGranted: _perms.sms, digits: widget.digits)) return;
+    if (_catchingUp || _importing) return 0;
+    if (!catchUpAllowed(mark: mark, smsGranted: _perms.sms, digits: widget.digits)) return 0;
     _catchingUp = true;
     try {
       final now = DateTime.now();
@@ -585,12 +585,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final p = await previewImportRange(r.start, r.end, digits: widget.digits, existing: _byId);
       final added = await _addParsed(p.report.fresh, fromStore: true);
       await store.setSmsCheckedAt(catchUpMarkAfter(mark, now, now));
-      if (added > 0) _toast(importAddedMessage(added, 0));
+      if (added > 0 && !quiet) _toast(importAddedMessage(added, 0));
+      return added;
     } catch (_) {
       // 읽기 실패(권한이 막 꺼짐 등)면 기준점을 그대로 두고 다음에 다시
+      return 0;
     } finally {
       _catchingUp = false;
     }
+  }
+
+  /// 메인 아래로 당겨 새로고침 (2.1.7): 앱 열 때와 같은 일 + 문자 권한이 있으면 보고 있는 기간의 문자함을 직접 읽어
+  /// 새 카드 문자를 넣는다(불러오기 여부·알림 감지와 상관없이 — 같은 기간인데 일부만 들어오는 일이 없게).
+  /// 직접 당긴 거라 결과를 늘 알려 준다. 기준점은 여기서 새로 만들지 않는다(앱 열 때 자동 확인은 불러오기를 한 사람만)
+  Future<void> _pullRefresh() async {
+    await _drain();
+    await _takeShared();
+    await _refreshPerms();
+    await _refreshNotif();
+    var added = await _catchUpInbox(quiet: true);
+    if (_perms.sms != true || widget.digits.isEmpty || _importing) return;
+    final r = refreshRange(_view.months(_period), DateTime.now());
+    if (r != null) {
+      try {
+        final p = await previewImportRange(r.start, r.end, digits: widget.digits, existing: _byId);
+        added += await _addParsed(p.report.fresh, fromStore: true);
+      } catch (_) {}
+    }
+    _toast(added > 0 ? importAddedMessage(added, 0) : kRefreshNothing);
   }
 
   Future<void> _refreshNotif() async {
@@ -1418,7 +1440,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ];
         if (!_freeze) {
           return RefreshIndicator(
-            onRefresh: _onResume,
+            onRefresh: _pullRefresh,
             child: ListView(
               padding: EdgeInsets.fromLTRB(12, 0, 12, listBottomPad(context)),
               children: [fixed, const SizedBox(height: 6), line, const SizedBox(height: 8), ...below],
@@ -1435,7 +1457,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Padding(
               padding: EdgeInsets.only(bottom: navBar),
               child: RefreshIndicator(
-                onRefresh: _onResume,
+                onRefresh: _pullRefresh,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                   children: below,

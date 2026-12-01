@@ -74,9 +74,34 @@ void main() {
     expect(main, contains("if (method == 'permissionsChanged') {"));
     expect(RegExp(r'_catchUpInbox\(\)').allMatches(main).length, greaterThanOrEqualTo(2));
     expect(RegExp(r'setSmsCheckedAt\(catchUpMarkAfter').allMatches(main).length, 3); // 처음 설정·메뉴 불러오기·자동 확인
-    final body = main.substring(main.indexOf('Future<void> _catchUpInbox()'));
+    final body = main.substring(main.indexOf('Future<int> _catchUpInbox('));
     final fn = body.substring(0, body.indexOf('\n  }\n'));
     expect(fn, contains('_addParsed(p.report.fresh, fromStore: true)'));
     expect(fn.contains('ignoredHits'), isFalse); // 되살리기 창 없음
+  });
+
+  test('새로고침 기간: 보고 있는 달(합산이면 두 달) 첫날 ~ 그 달 끝, 이번 달이면 지금까지, 아직 안 온 달은 없음', () {
+    final now = DateTime(2026, 12, 10, 9);
+    final r = refreshRange([DateTime(2026, 12)], now)!;
+    expect(r.start, DateTime(2026, 12, 1));
+    expect(r.end, now.add(const Duration(minutes: 1)));
+    final past = refreshRange([DateTime(2026, 10)], now)!;
+    expect((past.start, past.end), (DateTime(2026, 10, 1), DateTime(2026, 11, 1)));
+    final pair = refreshRange([DateTime(2026, 11), DateTime(2026, 12)], now)!;
+    expect(pair.start, DateTime(2026, 11, 1));
+    expect(pair.end.isAfter(now), isTrue);
+    expect(refreshRange([DateTime(2027, 1)], now), isNull);
+  });
+
+  test('새로고침: 불러오기 여부와 상관없이 문자 권한만 있으면 보고 있는 기간을 읽고, 결과를 늘 알림', () {
+    final main = File('lib/main.dart').readAsStringSync().replaceAll('\r\n', '\n');
+    expect(RegExp(r'onRefresh: _pullRefresh').allMatches(main).length, 2);
+    expect(main.contains('onRefresh: _onResume'), isFalse);
+    final body = main.substring(main.indexOf('Future<void> _pullRefresh()'));
+    final fn = body.substring(0, body.indexOf('\n  }\n'));
+    expect(fn, contains('refreshRange(_view.months(_period)'));
+    expect(fn, contains("if (_perms.sms != true"));
+    expect(fn.contains('smsCheckedAt'), isFalse); // 기준점 없어도 됨
+    expect(fn, contains('kRefreshNothing'));
   });
 }

@@ -119,6 +119,19 @@ DateTime catchUpMarkAfter(DateTime? old, DateTime readEnd, DateTime now) {
 ({DateTime start, DateTime end}) catchUpRange(DateTime mark, DateTime now) =>
     (start: _day(mark), end: now.add(const Duration(minutes: 1)));
 
+/// 새로고침(아래로 당기기)으로 읽을 기간 (2.1.7): 보고 있는 달들의 첫날 0시 ~ 마지막 달 끝(이번 달이면 지금+1분).
+/// 불러오기 여부·알림 감지와 상관없이 문자 권한만 있으면. 아직 안 온 달이면 null
+({DateTime start, DateTime end})? refreshRange(List<DateTime> months, DateTime now) {
+  final start = DateTime(months.first.year, months.first.month);
+  final monthEnd = DateTime(months.last.year, months.last.month + 1);
+  final cap = now.add(const Duration(minutes: 1));
+  if (!start.isBefore(cap)) return null;
+  return (start: start, end: monthEnd.isBefore(cap) ? monthEnd : cap);
+}
+
+/// 새로고침 결과 문구: 넣은 게 있으면 '분류 대기에 n건 넣었어요', 없으면 아래
+const kRefreshNothing = '새 카드 문자가 없어요';
+
 /// 자동 확인을 해도 되는지
 bool catchUpAllowed({required DateTime? mark, required bool? smsGranted, required String digits}) =>
     mark != null && smsGranted == true && digits.isNotEmpty;
