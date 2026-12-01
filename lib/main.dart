@@ -489,12 +489,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// 미분류 알림을 눌러 열렸으면 미분류 내역 화면으로 (떠 있던 화면은 닫는다)
   /// 권한 설정에서 휴대폰 설정으로 나갔다가(권한을 끄면 앱이 종료됨) 다시 켜졌으면 메뉴 > 권한 설정으로 돌려보낸다 (2.1.7)
-  Future<bool> _reopenPermissions() async {
+  /// 권한 설정에서 휴대폰 설정으로 나갔다가 다시 켜진 경우 (10분 안). 첫 화면부터 빈 화면으로 두고 메인이 잠깐 보이지 않게
+  late bool _reopening = _shouldReopen();
+  bool _shouldReopen() {
     final at = widget.store.permReturnAt;
-    if (at == null) return false;
-    await widget.store.setPermReturn(false);
-    if (DateTime.now().difference(at) > const Duration(minutes: 10) || !mounted) return false;
-    _openMenu(startWithPermissions: true); // 메뉴 위에 권한 설정 (뒤로가기 → 메뉴 → 메인)
+    return at != null && DateTime.now().difference(at) <= const Duration(minutes: 10);
+  }
+
+  Future<bool> _reopenPermissions() async {
+    final reopen = _reopening;
+    if (widget.store.permReturnAt != null) await widget.store.setPermReturn(false);
+    if (!reopen || !mounted) return false;
+    // 메뉴·권한 설정을 애니메이션 없이 바로 쌓는다 (뒤로가기 → 메뉴 → 메인)
+    _openMenu(instant: true);
+    unawaited(_openPermissions(instant: true));
+    setState(() => _reopening = false);
     return true;
   }
 
@@ -1165,16 +1174,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ));
   }
 
-  void _openMenu({bool startWithPermissions = false}) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => MenuScreen(
-        startWithPermissions: startWithPermissions,
+  /// 애니메이션 없는 화면 전환 (권한 설정으로 돌아올 때)
+  static Route<T> _instantRoute<T>(Widget page) => PageRouteBuilder<T>(
+        pageBuilder: (_, _, _) => page,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      );
+
+  void _openMenu({bool instant = false}) {
+    final page = MenuScreen(
         onImport: _importInbox,
         onPaste: _openPaste,
         onVendors: _openVendors,
         onSettings: _openSettings,
         cardSummary: () => '카드 ${widget.digits} · 발신 ${widget.sender}',
-        onPermissions: _openPermissions,
+        onPermissions: () => _openPermissions(),
         permSummary: _permSummary,
         permAlert: () => permAlertOf(_perms),
         onLab: _openLab,
@@ -1193,8 +1207,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onCheck: _openCheck,
         onIgnored: _openIgnored,
         onConfirmed: _openConfirmed,
-      ),
-    ));
+      );
+    Navigator.of(context).push(instant ? _instantRoute<void>(page) : MaterialPageRoute(builder: (_) => page));
   }
 
   Widget _smallButton(String cat, Recommendation? rec, VoidCallback onPressed, {String? label}) =>
@@ -1335,14 +1349,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ));
 
   /// 메뉴 > 권한 설정
-  Future<void> _openPermissions() => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => PermissionScreen(
-          perms: () => _perms,
-          changes: _changes,
-          refresh: _refreshPerms,
-          returnMark: widget.store.setPermReturn,
-        ),
-      ));
+  Future<void> _openPermissions({bool instant = false}) {
+    final page = PermissionScreen(
+      perms: () => _perms,
+      changes: _changes,
+      refresh: _refreshPerms,
+      returnMark: widget.store.setPermReturn,
+    );
+    return Navigator.of(context).push(instant ? _instantRoute<void>(page) : MaterialPageRoute(builder: (_) => page));
+  }
 
   /// 메뉴 '권한 설정' 설명 (2.1.7): "문자 읽기 켜짐 · 알림 감지 꺼짐" — 시스템 권한 그대로, 문자 읽기가 먼저
   String _permSummary() => [
@@ -1410,6 +1425,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    // 권한 설정으로 돌아가는 중이면 메인을 그리지 않는다 (잠깐 보였다 넘어가지 않게)
+    if (_reopening) return const Scaffold();
     // 월 화면이면 그 달, 합산 화면이면 두 달 (표·분류 대기·내역 모두)
     final months = _view.months(_period);
     final (here: pending, others: otherPending) = pendingInView(_items, months);

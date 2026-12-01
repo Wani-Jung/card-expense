@@ -65,9 +65,6 @@ class MenuScreen extends StatefulWidget {
 
   /// 권한 설정. 설명은 "문자 읽기 켜짐 · 알림 감지 꺼짐" 같은 현재 상태 요약(시스템 권한 그대로)
   final Future<void> Function() onPermissions;
-
-  /// 2.1.7: 휴대폰 설정에서 권한을 끄고 돌아와 앱이 다시 켜졌을 때, 메뉴를 열자마자 권한 설정으로
-  final bool startWithPermissions;
   final String Function() permSummary;
 
   /// 문자 읽기 권한이 꺼져 있으면 true → '권한 설정' 오른쪽에 노란 느낌표 (2.1.1, 2.1.7 부터 시스템 권한만)
@@ -95,7 +92,6 @@ class MenuScreen extends StatefulWidget {
     required this.onPermissions,
     required this.permSummary,
     this.permAlert = _noAlert,
-    this.startWithPermissions = false,
     required this.onLab,
     required this.counts,
     required this.onUnclassified,
@@ -116,18 +112,6 @@ class MenuScreen extends StatefulWidget {
 class _MenuScreenState extends State<MenuScreen> {
   /// 펼친 항목 (지금은 '결제내역' 하나). 기본 접힘, 확인 필요가 1건 이상이면 펼친 채 시작
   late String? _expanded = widget.counts().check > 0 ? 'records' : null;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.startWithPermissions) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        await widget.onPermissions();
-        if (mounted) setState(() {});
-      });
-    }
-  }
   void _toggle(String key) => setState(() => _expanded = _expanded == key ? null : key);
 
   /// 진행 중인 항목 (오른쪽 작은 로딩): 'update' 업데이트 확인
