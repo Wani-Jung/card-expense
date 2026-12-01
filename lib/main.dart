@@ -573,8 +573,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// 앱 열 때 자동 확인(2.1.7): 마지막 확인 이후 문자함을 훑어 놓친 승인 문자를 분류 대기에 넣는다.
   /// 규칙은 import_screen.dart '앱 열 때 자동 확인' 참고. 새로 넣은 게 있을 때만 스낵바
+  /// 기준점이 없으면 저장된 내역의 가장 최근 결제 일시로 잡는다(문자 권한이 있을 때만). 내역이 없으면 그대로 null
+  Future<void> _seedMark() async {
+    if (widget.store.smsCheckedAt != null || _perms.sms != true) return;
+    final seed = seedMarkFrom(_items.map((e) => e.dateTime));
+    if (seed != null) await widget.store.setSmsCheckedAt(seed);
+  }
+
   Future<int> _catchUpInbox({bool quiet = false}) async {
     final store = widget.store;
+    await _seedMark();
     final mark = store.smsCheckedAt;
     if (_catchingUp || _importing) return 0;
     if (!catchUpAllowed(mark: mark, smsGranted: _perms.sms, digits: widget.digits)) return 0;
@@ -620,6 +628,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _drain();
     await _takeShared();
     await _refreshNotif();
+    await _seedMark();
     if (widget.store.smsCheckedAt == null) {
       if (!mounted) return;
       await showDialog<void>(
@@ -641,7 +650,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// 새로고침 팝업 [권한 켜기]: 처음이면 권한 → 지난 문자 불러오기(메뉴와 같은 흐름), 불러온 적 있으면 권한 → 마지막 확인 이후 채우기
   Future<void> _enableSmsThenFill() async {
-    if (widget.store.smsCheckedAt == null) return _importInbox();
+    if (widget.store.smsCheckedAt == null && _items.isEmpty) return _importInbox();
     if (!await ensureSmsForImport(context)) return;
     await _refreshPerms();
     final added = await _catchUpInbox(quiet: true);

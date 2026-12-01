@@ -130,6 +130,16 @@ const kRefreshNeedImportBody = '지난 문자 불러오기를 한 번 하면,\n�
 const kRefreshNeedSmsTitle = '문자 권한을 켜 주세요';
 const kRefreshNeedSmsBody = '새로고침으로 카드 문자를 채우려면\n문자 읽기 권한이 필요해요.';
 
+/// 기준점이 없을 때 저장된 내역으로 잡는 기준점 (2.1.7): 가장 최근 결제 일시. 내역이 없으면 null(아무것도 안 함)
+/// — 업데이트로 온 기존 사용자·불러오기 없이 실시간으로 한 건이라도 들어온 사용자도 그 뒤로는 빈틈 없이 채워지게
+DateTime? seedMarkFrom(Iterable<DateTime> dates) {
+  DateTime? latest;
+  for (final d in dates) {
+    if (latest == null || d.isAfter(latest)) latest = d;
+  }
+  return latest;
+}
+
 /// 자동 확인을 해도 되는지
 bool catchUpAllowed({required DateTime? mark, required bool? smsGranted, required String digits}) =>
     mark != null && smsGranted == true && digits.isNotEmpty;

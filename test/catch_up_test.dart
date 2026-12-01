@@ -97,4 +97,12 @@ void main() {
     expect(kRefreshNeedImportBody, contains('이후의 카드 문자를 찾아 채워요'));
     expect(fn, contains('kRefreshNothing'));
   });
+
+  test('기준점이 없으면 저장된 내역의 가장 최근 결제 일시로, 내역이 없으면 없음(앱 열 때 아무것도 안 함)', () {
+    expect(seedMarkFrom([DateTime(2026, 11, 3), DateTime(2026, 11, 28, 18), DateTime(2026, 10, 1)]), DateTime(2026, 11, 28, 18));
+    expect(seedMarkFrom(const []), isNull);
+    final main = File('lib/main.dart').readAsStringSync().replaceAll('\r\n', '\n');
+    final body = main.substring(main.indexOf('Future<int> _catchUpInbox('));
+    expect(body.substring(0, 200), contains('await _seedMark();'));
+  });
 }
