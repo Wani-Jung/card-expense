@@ -24,11 +24,15 @@ class PermissionScreen extends StatefulWidget {
   final Listenable changes;
   final Future<void> Function() refresh;
 
+  /// 휴대폰 설정으로 나갈 때 true, 이 화면으로 돌아오면 false (권한을 끄면 앱이 종료되므로 다시 켜질 때 이 화면으로 오게)
+  final Future<void> Function(bool leaving)? returnMark;
+
   const PermissionScreen({
     super.key,
     required this.perms,
     required this.changes,
     required this.refresh,
+    this.returnMark,
   });
 
   @override
@@ -54,7 +58,10 @@ class _PermissionScreenState extends State<PermissionScreen> with WidgetsBinding
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.refresh();
+    if (state == AppLifecycleState.resumed) {
+      widget.refresh();
+      widget.returnMark?.call(false);
+    }
   }
 
   /// 끄기: 확인 팝업 → [설정 열기]면 설정 화면
@@ -66,7 +73,10 @@ class _PermissionScreenState extends State<PermissionScreen> with WidgetsBinding
           body: permOffBody(name),
           okLabel: '설정 열기',
           cancelLabel: '취소',
-          onOk: () => open(),
+          onOk: () async {
+            await widget.returnMark?.call(true);
+            await open();
+          },
         ),
       );
 
@@ -74,6 +84,7 @@ class _PermissionScreenState extends State<PermissionScreen> with WidgetsBinding
     if (!on) return _turnOff('문자 읽기', Native.openAppSettings);
     // 영구 거부면 권한 창이 안 뜨므로 앱 설정 화면으로
     if (widget.perms().smsBlocked) {
+      await widget.returnMark?.call(true);
       await Native.openAppSettings();
     } else {
       await requestSmsWithDisclosure(context);

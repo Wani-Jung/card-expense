@@ -424,6 +424,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(RuralBank.load().then((b) => _ruralBank ??= b));
     _syncReminder();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (await _reopenPermissions()) return;
       await _askNotificationOnce();
       await _openTarget();
       await _runGuideAction(widget.firstAction);
@@ -463,6 +464,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// 미분류 알림을 눌러 열렸으면 미분류 내역 화면으로 (떠 있던 화면은 닫는다)
+  /// 권한 설정에서 휴대폰 설정으로 나갔다가(권한을 끄면 앱이 종료됨) 다시 켜졌으면 메뉴 > 권한 설정으로 돌려보낸다 (2.1.7)
+  Future<bool> _reopenPermissions() async {
+    final at = widget.store.permReturnAt;
+    if (at == null) return false;
+    await widget.store.setPermReturn(false);
+    if (DateTime.now().difference(at) > const Duration(minutes: 10) || !mounted) return false;
+    _openMenu(startWithPermissions: true); // 메뉴 위에 권한 설정 (뒤로가기 → 메뉴 → 메인)
+    return true;
+  }
+
   Future<void> _openTarget() async {
     if (await Native.takeOpenTarget() != 'unclassified' || !mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
@@ -1124,9 +1135,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ));
   }
 
-  void _openMenu() {
+  void _openMenu({bool startWithPermissions = false}) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => MenuScreen(
+        startWithPermissions: startWithPermissions,
         onImport: _importInbox,
         onPaste: _openPaste,
         onVendors: _openVendors,
@@ -1298,6 +1310,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           perms: () => _perms,
           changes: _changes,
           refresh: _refreshPerms,
+          returnMark: widget.store.setPermReturn,
         ),
       ));
 

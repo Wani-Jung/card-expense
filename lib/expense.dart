@@ -195,6 +195,16 @@ class Store {
   Future<void> setSmsCheckedAt(DateTime t) => _prefs.setInt('sms_checked_at_v1', t.millisecondsSinceEpoch);
 
   /// '지난 문자 불러오기'(메뉴·처음 설정)를 한 번이라도 했는지 (2.1.7, 안 했으면 내역 부분에 불러오기 버튼을 보일 수 있음)
+  /// 권한 설정 화면에서 휴대폰 설정으로 나간 시각 (2.1.7). 권한을 끄면 안드로이드가 앱을 종료시켜 다시 켜질 때 메인으로 가므로,
+  /// 이게 남아 있으면(10분 안) 다시 권한 설정 화면을 연다. 정상으로 돌아오면 지운다
+  DateTime? get permReturnAt {
+    final ms = _prefs.getInt('perm_return_v1');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setPermReturn(bool on) =>
+      on ? _prefs.setInt('perm_return_v1', DateTime.now().millisecondsSinceEpoch) : _prefs.remove('perm_return_v1');
+
   bool get smsImported => _prefs.getBool('sms_imported_v1') ?? false;
   Future<void> setSmsImported() => _prefs.setBool('sms_imported_v1', true);
 

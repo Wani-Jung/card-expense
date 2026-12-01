@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 2.1.1·2.1.7: 문자 읽기 시스템 권한이 꺼져 있으면 메뉴 '권한 설정' 오른쪽과 권한 설정 화면 '문자 읽기' 제목 옆에 노란 느낌표.
 /// 알림 감지(보조)만 꺼진 건 경고하지 않는다. 예전 '앱에서 사용' 스위치는 2.1.7 에서 없앰
 void main() {
-  Future<void> pumpHome(WidgetTester tester, {required bool smsGranted, bool listener = true, bool oldUseSmsOff = false}) async {
+  Future<void> pumpHome(WidgetTester tester, {required bool smsGranted, bool listener = true, bool oldUseSmsOff = false, DateTime? permReturn, bool openMenu = true}) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('card_expense/native'),
       (call) async => call.method == 'permissionStatus'
@@ -23,6 +23,7 @@ void main() {
       'update_checked_at': DateTime.now().millisecondsSinceEpoch,
       'quiz_last_day_v1': quizDay(DateTime.now()),
       if (oldUseSmsOff) 'use_sms_v1': false,
+      if (permReturn != null) 'perm_return_v1': permReturn.millisecondsSinceEpoch,
     });
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -30,6 +31,7 @@ void main() {
     final store = await Store.open();
     await tester.pumpWidget(CardExpenseApp(store: store));
     await tester.pumpAndSettle();
+    if (!openMenu) return;
     await tester.tap(find.byTooltip('메뉴'));
     await tester.pumpAndSettle();
   }
@@ -77,5 +79,20 @@ void main() {
     await pumpHome(tester, smsGranted: true, oldUseSmsOff: true);
     expect(find.byType(PermAlertBadge), findsNothing);
     expect(find.text('문자 읽기 켜짐 · 알림 감지 켜짐'), findsOneWidget);
+  });
+
+  testWidgets('권한 설정에서 휴대폰 설정으로 나갔다가 앱이 다시 켜지면(권한 끄면 종료됨) 권한 설정 화면으로', (tester) async {
+    await pumpHome(tester, smsGranted: false, permReturn: DateTime.now(), openMenu: false);
+    expect(find.text('권한 설정'), findsWidgets);
+    expect(find.text('문자 읽기'), findsOneWidget);
+    expect(find.byType(Switch), findsNWidgets(2));
+    // 한 번 돌려보내면 지움
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('perm_return_v1'), isNull);
+  });
+
+  testWidgets('10분 넘게 지난 표시는 무시(메인 그대로)', (tester) async {
+    await pumpHome(tester, smsGranted: false, permReturn: DateTime.now().subtract(const Duration(minutes: 30)), openMenu: false);
+    expect(find.text('문자 읽기'), findsNothing);
   });
 }
