@@ -78,13 +78,20 @@ void main() {
     expect(find.text('기본값으로'), findsOneWidget); // 카드 문자 설정 화면
   });
 
-  testWidgets('요약표 쪽에서 아래로 당겨도 새로고침 (요약표는 그대로), 비스듬히 밀면 안 함', (tester) async {
+  testWidgets('요약표 쪽에서 아래로 당기면 화면이 따라 내려왔다 튕겨 올라가며 새로고침, 비스듬히 밀면 안 함', (tester) async {
     await pumpHome(tester, smsGranted: false);
     final y = tester.getTopLeft(find.text('수립')).dy;
     await tester.drag(find.text('수립'), const Offset(-80, 120));
     await tester.pumpAndSettle();
     expect(find.text(kRefreshNeedSmsTitle), findsNothing);
-    await tester.drag(find.text('수립'), const Offset(0, 150));
+    // 2.1.9: 당기는 동안 화면이 같이 내려오고, 놓으면 제자리로 튕겨 올라가며 새로고침
+    final g = await tester.startGesture(tester.getCenter(find.text('수립')));
+    for (var i = 0; i < 5; i++) {
+      await g.moveBy(const Offset(0, 30));
+      await tester.pump();
+    }
+    expect(tester.getTopLeft(find.text('수립')).dy, greaterThan(y + 40));
+    await g.up();
     await tester.pumpAndSettle();
     expect(find.text(kRefreshNeedSmsTitle), findsOneWidget); // 새로고침이 돌았다 (권한 꺼짐 팝업)
     expect(tester.getTopLeft(find.text('수립')).dy, y);

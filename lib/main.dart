@@ -347,7 +347,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final List<Expense> _items = widget.store.loadItems();
   late final Budgets _budgets = widget.store.loadBudgets();
   late final VendorBook _vendors = widget.store.loadVendors();
@@ -577,6 +577,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pullBack.dispose();
     _quizTimer?.cancel();
     _changes.dispose();
     super.dispose();
@@ -620,6 +621,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// 요약표 쪽 아래로 당기기 → 새로고침 (2.1.8)
   final _refreshKey = GlobalKey<RefreshIndicatorState>();
   Offset? _pullStart;
+
+  /// 요약표 당기기: 지금 내려온 거리, 놓으면 0 으로 튕겨 올라감 (2.1.9)
+  double _pullOffset = 0;
+  late final AnimationController _pullBack = AnimationController(vsync: this, duration: const Duration(milliseconds: 260))
+    ..addListener(() {
+      if (_pullFrom > 0) setState(() => _pullOffset = _pullFrom * (1 - Curves.easeOutBack.transform(_pullBack.value)).clamp(0.0, 1.0));
+    });
+  double _pullFrom = 0;
+  void _releasePull() {
+    if (_pullOffset <= 0) return;
+    _pullFrom = _pullOffset;
+    _pullBack.forward(from: 0).whenComplete(() {
+      _pullFrom = 0;
+      if (mounted) setState(() => _pullOffset = 0);
+    });
+  }
 
   /// 내역 부분 [지난 문자 불러오기] 버튼 (2.1.7): 문자 권한 켜짐 + 불러오기를 한 번도 안 했고 + 문자함에 넣을 카드 문자가 있을 때만.
   /// 있다는 사실·건수는 따로 알리지 않는다(버튼만)
@@ -1599,22 +1616,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
         // 틀고정: 아래 목록은 휴대폰 하단 버튼(내비게이션 바) 위에서 끝난다 → 버튼 뒤로 카드가 깔리지 않게 (2.1.1)
         final navBar = MediaQuery.of(context).viewPadding.bottom;
-        return Column(children: [
+        // 2.1.9: 요약표 쪽에서 당기면 화면 전체가 손가락 따라 내려왔다가 놓으면 튕겨 올라가며 새로고침
+        return AnimatedBuilder(
+          animation: _pullBack,
+          builder: (context, child) => Transform.translate(offset: Offset(0, _pullOffset), child: child),
+          child: Column(children: [
           // 2.1.2: 앱바와 월 줄 사이 여백 줄임 (예전 위 8)
-          // 2.1.8: 요약표 쪽에서 아래로 당겨도 새로고침 (요약표는 안 움직이고 아래 목록 위에 새로고침 표시)
-          // 제스처 경쟁에 끼지 않는 Listener 로 손가락 시작·끝만 본다 (요약표 좌우 넘김·탭은 그대로)
+          // 제스처 경쟁에 끼지 않는 Listener 로 손가락만 본다 (요약표 좌우 넘김·탭은 그대로)
           Listener(
             behavior: HitTestBehavior.translucent,
             onPointerDown: (e) => _pullStart = e.position,
+            onPointerMove: (e) {
+              final st = _pullStart;
+              if (st == null) return;
+              final d = e.position - st;
+              // 거의 세로로 당길 때만 따라 내려옴 (비스듬히 밀면 좌우 넘김과 헷갈리지 않게)
+              final next = d.dy > 0 && d.dy > d.dx.abs() * 2 ? (d.dy * 0.45).clamp(0.0, kPullMaxOffset) : 0.0;
+              if (next != _pullOffset) setState(() => _pullOffset = next);
+            },
             onPointerUp: (e) {
               final st = _pullStart;
               _pullStart = null;
               if (st == null) return;
               final d = e.position - st;
-              // 거의 세로로 충분히 당겼을 때만 (비스듬히 밀면 좌우 넘김과 헷갈리지 않게)
               if (d.dy > kPullToRefreshDistance && d.dy > d.dx.abs() * 2) _refreshKey.currentState?.show();
+              _releasePull();
             },
-            onPointerCancel: (_) => _pullStart = null,
+            onPointerCancel: (_) {
+              _pullStart = null;
+              _releasePull();
+            },
             child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: fixed),
           ),
           line,
@@ -1631,7 +1662,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
           ),
-        ]);
+        ]),
+        );
       }),
     );
   }
@@ -2500,6 +2532,9 @@ const kInviteDigitsText = '카드번호 끝 4자리를 넣어야\n카드 문자�
 
 /// 요약표 쪽에서 이만큼(논리 픽셀) 아래로 당기면 새로고침
 const kPullToRefreshDistance = 80.0;
+
+/// 요약표 당기기에서 화면이 최대로 내려오는 거리
+const kPullMaxOffset = 110.0;
 
 class _InviteCard extends StatelessWidget {
   final IconData icon;
