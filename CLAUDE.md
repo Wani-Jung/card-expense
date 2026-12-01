@@ -164,7 +164,7 @@ NH기업카드 승인 문자를 읽어 건별로 차량비/운영비를 분류�
 - 내역 편집 시트에는 [삭제]가 없다 ([무시] 사용). 업체 관리는 섹션별 [전체 삭제](+되돌리기)와 '지운 키워드 (n)'(REQ-47, 예전 [기본 키워드 다시 넣기] 대신)
 - `android/.../CardSms.kt` — 알림 리스너·SMS 리시버 공용 처리: 판정(발신번호 일치 또는 카드번호+승인), 중복 방지(금액+일시+취소 키), 네이티브 inbox 적재 (알림은 띄우지 않음). SMS 리시버는 발신번호로 막지 않고 카드번호+승인만 본다(REQ-61)
 - 발신번호 비교 `SenderMatch.kt`(순수 Kotlin, 테스트 `SenderMatchTest.kt`) = Dart `normalizeNumber`·`senderMatches`(같은 규칙): 앞뒤 공백 제거, '@'·';' 뒤(RCS sip 도메인·옵션) 잘라냄, 숫자만, 00·82 국가번호와 앞 0 떼고 끝자리 비교(7자리 이상). 실시간 수신·지난 문자 불러오기 공용
-- `CardNotificationListener.kt` — 메시지 앱 알림 감지. 알림 제목 발신번호 또는 본문 카드번호로 판정
+- `CardNotificationListener.kt` — 메시지 앱 알림 감지. 알림 제목 발신번호 또는 본문 카드번호로 판정. 사용자 폰의 카드 문자는 RCS 라 SmsReceiver 로는 안 오고 이 리스너가 실시간 감지의 유일한 통로다. **재연결(2.1.7)**: 앱 업데이트 뒤 리스너 연결이 끊긴 채 남아 실시간 감지가 멈춘 일이 있어(2026-12-01, 하루에 업데이트 여러 번), `onListenerDisconnected` 에서 `requestRebind`, `MainActivity.onResume` 에서 알림 접근이 켜져 있으면 `CardNotificationListener.rebind` 를 부른다. 그 전 버전에서 멈추면 알림 접근 껐다 켜기·재부팅
 - 지난 문자: 메시지 앱 공유(ACTION_SEND/SEND_MULTIPLE → `takeShared`)·붙여넣기, 그리고 SMS+MMS 기간 조회(MMS date 는 초 단위, 발신번호는 addr type=137, 본문은 part ct=text/plain)
 
 앱이 꺼져 있을 때 들어온 문자는 네이티브 inbox 에 쌓였다가 앱이 켜지면 `drainInbox` 로 Dart 저장소로 옮겨진다.

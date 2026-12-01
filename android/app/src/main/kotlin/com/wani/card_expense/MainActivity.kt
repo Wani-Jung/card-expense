@@ -30,6 +30,13 @@ class MainActivity : FlutterActivity() {
         collectOpenTarget(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 앱 업데이트 뒤 알림 감지 서비스 연결이 끊긴 채 남는 경우가 있다(2.1.7).
+        // 알림 접근이 허용돼 있으면 앱을 열 때마다 다시 연결을 요청한다. 이미 연결돼 있으면 아무 일도 없다
+        if (listenerEnabled()) CardNotificationListener.rebind(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (collectShared(intent)) channel?.invokeMethod("onShared", null)
