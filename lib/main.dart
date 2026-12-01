@@ -573,7 +573,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _pullBack.dispose();
+    _pullBackCtl?.dispose();
     _quizTimer?.cancel();
     _changes.dispose();
     super.dispose();
@@ -620,7 +620,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
 
   /// 요약표 당기기: 지금 내려온 거리, 놓으면 0 으로 튕겨 올라감 (2.1.9)
   double _pullOffset = 0;
-  late final AnimationController _pullBack = AnimationController(vsync: this, duration: const Duration(milliseconds: 260))
+  // 처음 당길 때 만든다 (안 만든 채 dispose 에서 만들면 이미 떨어져 나간 위젯에서 찾아 오류)
+  AnimationController? _pullBackCtl;
+  AnimationController get _pullBack => _pullBackCtl ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 260))
     ..addListener(() {
       if (_pullFrom > 0) setState(() => _pullOffset = _pullFrom * (1 - Curves.easeOutBack.transform(_pullBack.value)).clamp(0.0, 1.0));
     });
@@ -1494,7 +1496,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                 onNext: () => _step(1),
               ),
               // 표를 왼쪽으로 밀면 ▶, 오른쪽으로 밀면 ◀ 와 같다. 수립 칸 터치·보기 선택은 그대로
-              _SwipeArea(
+              // 2.1.10: 당길 때는 월 줄·제목은 그대로, 단위 줄부터 아래만 따라 내려온다
+              Transform.translate(
+                offset: Offset(0, _pullOffset),
+                child: _SwipeArea(
                 onSwipe: _step,
                 child: _SlideSwitcher(
                   dir: _slideDir,
@@ -1530,6 +1535,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                         '차량비', _budgets.forMonth(_month).car, (w) => _budgets.setCar(_month, w)),
                   ),
                 ),
+              ),
               ),
           ]),
         );
@@ -1612,11 +1618,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         }
         // 틀고정: 아래 목록은 휴대폰 하단 버튼(내비게이션 바) 위에서 끝난다 → 버튼 뒤로 카드가 깔리지 않게 (2.1.1)
         final navBar = MediaQuery.of(context).viewPadding.bottom;
-        // 2.1.9: 요약표 쪽에서 당기면 화면 전체가 손가락 따라 내려왔다가 놓으면 튕겨 올라가며 새로고침
-        return AnimatedBuilder(
-          animation: _pullBack,
-          builder: (context, child) => Transform.translate(offset: Offset(0, _pullOffset), child: child),
-          child: Column(children: [
+        // 2.1.9: 요약표 쪽에서 당기면 손가락 따라 내려왔다가 놓으면 튕겨 올라가며 새로고침
+        // 2.1.10: 월 줄·제목은 고정, 단위 줄부터 아래(표·구분선·목록)만 내려온다
+        return Column(children: [
           // 2.1.2: 앱바와 월 줄 사이 여백 줄임 (예전 위 8)
           // 제스처 경쟁에 끼지 않는 Listener 로 손가락만 본다 (요약표 좌우 넘김·탭은 그대로)
           Listener(
@@ -1644,9 +1648,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
             },
             child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: fixed),
           ),
-          line,
+          Transform.translate(offset: Offset(0, _pullOffset), child: line),
           Expanded(
-            child: Padding(
+            child: Transform.translate(
+              offset: Offset(0, _pullOffset),
+              child: Padding(
               padding: EdgeInsets.only(bottom: navBar),
               child: RefreshIndicator(
                 key: _refreshKey,
@@ -1657,9 +1663,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                 ),
               ),
             ),
+            ),
           ),
-        ]),
-        );
+        ]);
       }),
     );
   }
@@ -2503,11 +2509,12 @@ class PendingCover extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
         ),
         // 2.1.8: 위아래 여백 줄여 아래 미분류 카드가 더 보이게 (예전 바깥 14, 안 세로 8)
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        // 2.1.10: 표 높이 대신 글자 높이만 쓰니 너무 납작해서, 예전(표 높이)과 2.1.9 의 중간쯤으로 여백을 조금 줌
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Container(
           decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
           child: const FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

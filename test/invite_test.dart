@@ -81,6 +81,9 @@ void main() {
   testWidgets('요약표 쪽에서 아래로 당기면 화면이 따라 내려왔다 튕겨 올라가며 새로고침, 비스듬히 밀면 안 함', (tester) async {
     await pumpHome(tester, smsGranted: false);
     final y = tester.getTopLeft(find.text('수립')).dy;
+    final now = DateTime.now();
+    final title = '${now.year}년 ${now.month}월';
+    final titleY = tester.getTopLeft(find.text(title)).dy;
     await tester.drag(find.text('수립'), const Offset(-80, 120));
     await tester.pumpAndSettle();
     expect(find.text(kRefreshNeedSmsTitle), findsNothing);
@@ -91,16 +94,18 @@ void main() {
       await tester.pump();
     }
     expect(tester.getTopLeft(find.text('수립')).dy, greaterThan(y + 40));
+    // 2.1.10: 월 줄·제목은 그대로 (단위 줄부터 아래만 내려옴)
+    expect(tester.getTopLeft(find.text(title)).dy, titleY);
     await g.up();
     await tester.pumpAndSettle();
     expect(find.text(kRefreshNeedSmsTitle), findsOneWidget); // 새로고침이 돌았다 (권한 꺼짐 팝업)
     expect(tester.getTopLeft(find.text('수립')).dy, y);
   });
 
-  testWidgets('미분류 파란 칸 위아래 여백 줄임 (바깥 세로 6, 안 세로 4)', (tester) async {
+  testWidgets('미분류 파란 칸 위아래 여백 (2.1.10: 바깥 세로 10, 안 세로 18 — 예전 표 높이와 2.1.9 의 중간)', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 340, height: 200, child: PendingCover())))));
     final pads = tester.widgetList<Container>(find.descendant(of: find.byType(PendingCover), matching: find.byType(Container))).map((c) => c.padding).toList();
-    expect(pads, contains(const EdgeInsets.symmetric(horizontal: 14, vertical: 6)));
-    expect(pads, contains(const EdgeInsets.symmetric(horizontal: 12, vertical: 4)));
+    expect(pads, contains(const EdgeInsets.symmetric(horizontal: 14, vertical: 10)));
+    expect(pads, contains(const EdgeInsets.symmetric(horizontal: 12, vertical: 18)));
   });
 }
