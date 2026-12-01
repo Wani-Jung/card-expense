@@ -562,9 +562,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _onResume() async {
+    await _refreshPerms(); // 먼저: _drain 이 문자 권한을 본다
     await _drain();
     await _takeShared();
-    await _refreshPerms();
     await _refreshNotif();
     await _catchUpInbox();
   }
@@ -667,7 +667,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// 알림 감지·SMS 리시버가 쌓아 둔 문자. 네이티브에서 이미 걸렀으므로 카드번호는 다시 보지 않는다.
   Future<void> _drain() async {
     final raws = await Native.drainInbox();
-    if (raws.isNotEmpty) await _ingest(raws, requireCard: false);
+    // 2.1.7: 문자 권한이 없으면 알림 감지로 잡힌 것도 넣지 않는다(버림). 네이티브도 막지만, 권한을 끄기 전에 쌓인 것까지
+    if (raws.isNotEmpty && _perms.sms == true) await _ingest(raws, requireCard: false);
   }
 
   Future<void> _takeShared() async {
