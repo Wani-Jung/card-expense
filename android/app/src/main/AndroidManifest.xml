@@ -103,5 +103,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <!-- 결제 영수증 보내기 (2.2.5): 깔린 메일 앱 찾기. 없으면 안드로이드 11+ 에서 메일 앱이 안 보여 '앱이 없습니다'가 떴다 -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
     </queries>
 </manifest>

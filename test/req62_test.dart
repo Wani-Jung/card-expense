@@ -47,7 +47,7 @@ void main() {
     Future<void> noop() async {}
     await tester.pumpWidget(
       MaterialApp(
-        home: LabScreen(quizSummary: () => '', onQuiz: noop, onLaw: (_) => noop()),
+        home: WorkQuizScreen(quizSummary: () => '', onQuiz: noop, onLaw: (_) => noop()),
       ),
     );
     await tester.pumpAndSettle();

@@ -306,7 +306,7 @@ void main() {
       final opened = <String>[];
       await tester.pumpWidget(
         MaterialApp(
-          home: LabScreen(
+          home: WorkQuizScreen(
             quizSummary: () => '',
             onQuiz: () async {},
             onLaw: (l) async => opened.add(l.group),

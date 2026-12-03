@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
@@ -36,14 +37,15 @@ const kSignWidth = 150.0;
 const kSignMaxHeight = 60.0;
 const kSignGap = 6.0;
 
-/// 영수증·서명이 들어갈 자리 (A4 포인트 좌표). 서명은 영수증 오른쪽 끝에 맞춰 바로 위(또는 아래)에 —
-/// 지금 손으로 영수증 위쪽에 서명하던 자리와 같게, 영수증 글자를 가리지 않는다
+/// 영수증·서명이 들어갈 자리 (A4 포인트 좌표). 영수증 위에 서명 한 줄 자리를 비워 두고,
+/// 서명 기본 자리는 영수증 오른쪽 끝에 맞춰 바로 위 — 손으로 영수증 위쪽에 서명하던 자리와 같게.
+/// [signOffset] 은 사용자가 끌어서 옮긴 자리: 서명 왼쪽 위 − 영수증 오른쪽 위 (2.2.5). 페이지 밖으로는 안 나간다
 ({Rect receipt, Rect sign}) receiptLayout({
   required double imageWidth,
   required double imageHeight,
   required double signWidth,
   required double signHeight,
-  required bool signTop,
+  Offset? signOffset,
 }) {
   // 서명 크기: 폭 150, 너무 길쭉하면 높이 60 에 맞춤
   final signAspect = signHeight <= 0 ? 3.0 : signWidth / signHeight;
@@ -59,13 +61,21 @@ const kSignGap = 6.0;
   final scale = [maxW / imageWidth, maxH / imageHeight].reduce((a, b) => a < b ? a : b);
   final rw = imageWidth * scale;
   final rh = imageHeight * scale;
-  final ry = signTop ? kReceiptTop + sh + kSignGap : kReceiptTop;
-  final receipt = Rect.fromLTWH(kReceiptLeft, ry, rw, rh);
-  // 서명 오른쪽 끝 = 영수증 오른쪽 끝 (영수증이 서명보다 좁으면 왼쪽 여백에서 시작)
-  final sx = (receipt.right - sw) < kReceiptLeft ? kReceiptLeft : receipt.right - sw;
-  final sy = signTop ? kReceiptTop : receipt.bottom + kSignGap;
+  final receipt = Rect.fromLTWH(kReceiptLeft, kReceiptTop + sh + kSignGap, rw, rh);
+  // 기본: 서명 오른쪽 끝 = 영수증 오른쪽 끝 (영수증이 서명보다 좁으면 왼쪽 여백에서 시작)
+  var sx = (receipt.right - sw) < kReceiptLeft ? kReceiptLeft : receipt.right - sw;
+  var sy = kReceiptTop;
+  if (signOffset != null) {
+    sx = receipt.right + signOffset.dx;
+    sy = receipt.top + signOffset.dy;
+  }
+  sx = sx.clamp(0.0, kA4Width - sw);
+  sy = sy.clamp(0.0, kA4Height - sh);
   return (receipt: receipt, sign: Rect.fromLTWH(sx, sy, sw, sh));
 }
+
+/// 서명 자리(A4 좌표) → 저장할 값 (서명 왼쪽 위 − 영수증 오른쪽 위)
+Offset signOffsetOf(Rect receipt, Rect sign) => sign.topLeft - receipt.topRight;
 
 /// 영수증 PDF (A4 한 장)
 Future<Uint8List> buildReceiptPdf({
@@ -73,14 +83,14 @@ Future<Uint8List> buildReceiptPdf({
   required Size receiptSize,
   required Uint8List sign,
   required Size signSize,
-  required bool signTop,
+  Offset? signOffset,
 }) async {
   final l = receiptLayout(
     imageWidth: receiptSize.width,
     imageHeight: receiptSize.height,
     signWidth: signSize.width,
     signHeight: signSize.height,
-    signTop: signTop,
+    signOffset: signOffset,
   );
   pw.Widget place(Rect r, Uint8List bytes) => pw.Positioned(
         left: r.left,
@@ -111,8 +121,17 @@ class ReceiptStore {
   const ReceiptStore(this.prefs);
   String get mail => prefs.getString('receipt_mail_v1') ?? '';
   Future<void> setMail(String v) => prefs.setString('receipt_mail_v1', v.trim());
-  bool get signTop => prefs.getBool('receipt_sign_top_v1') ?? true;
-  Future<void> setSignTop(bool v) => prefs.setBool('receipt_sign_top_v1', v);
+
+  /// 끌어서 옮긴 서명 자리 (2.2.5, 없으면 기본 자리). 예전 위/아래 값(receipt_sign_top_v1)은 읽지 않는다
+  Offset? get signOffset {
+    final x = prefs.getDouble('receipt_sign_dx_v1'), y = prefs.getDouble('receipt_sign_dy_v1');
+    return x == null || y == null ? null : Offset(x, y);
+  }
+
+  Future<void> setSignOffset(Offset v) async {
+    await prefs.setDouble('receipt_sign_dx_v1', v.dx);
+    await prefs.setDouble('receipt_sign_dy_v1', v.dy);
+  }
 }
 
 /// 스캐너를 못 열 때 안내 (2.2.2: 이유 한 줄을 같이 보여 원인을 찾게)
@@ -210,12 +229,11 @@ class _SignatureScreenState extends State<SignatureScreen> {
           padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context) - 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.'), style: const TextStyle(fontSize: 14)),
-            const SizedBox(height: 4),
-            Text(keepWords('한 번 저장하면 다음부터는 영수증에 자동으로 얹어요. 서명은 휴대폰 안에만 저장돼요.'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF5F6368))),
             const SizedBox(height: 12),
-            AspectRatio(
-              aspectRatio: 2,
+            // 정사각형으로 넓게 (2.2.5). 화면이 낮으면 남는 높이만큼
+            Flexible(
+              child: Center(child: AspectRatio(
+              aspectRatio: 1,
               child: Container(
                 key: const ValueKey('sign_pad'),
                 decoration: BoxDecoration(
@@ -233,6 +251,10 @@ class _SignatureScreenState extends State<SignatureScreen> {
                 ),
               ),
             ),
+            )),
+            const SizedBox(height: 8),
+            const Text('(예: 한★공 홍길동)',
+                key: ValueKey('sign_example'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Color(0xFF5F6368))),
             const SizedBox(height: 16),
             Row(children: [
               Expanded(
@@ -310,7 +332,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   Size? _signSize;
   Uint8List? _receipt;
   Size? _receiptSize;
-  late bool _signTop = widget.store.signTop;
+  late Offset? _signOffset = widget.store.signOffset;
   bool _loading = true;
   bool _busy = false;
 
@@ -426,7 +448,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         receiptSize: _receiptSize!,
         sign: sign,
         signSize: _signSize!,
-        signTop: _signTop,
+        signOffset: _signOffset,
       );
       final cache = await widget.cacheDir();
       if (cache == null) throw StateError('no cache');
@@ -444,10 +466,19 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     }
   }
 
-  void _setSignTop(bool v) {
-    if (v == _signTop) return;
-    setState(() => _signTop = v);
-    widget.store.setSignTop(v);
+  /// 서명을 끄는 중 (미리보기 화면 픽셀 → A4 포인트로 바꿔서 옮김)
+  /// (화면을 다시 그리기 전에 움직임이 여러 번 와도 빠짐없게, 늘 지금 상태에서 계산)
+  void _dragSign(Offset deltaPt) {
+    ({Rect receipt, Rect sign}) at(Offset? o) => receiptLayout(
+          imageWidth: _receiptSize!.width,
+          imageHeight: _receiptSize!.height,
+          signWidth: _signSize!.width,
+          signHeight: _signSize!.height,
+          signOffset: o,
+        );
+    final now = at(_signOffset);
+    final moved = at(signOffsetOf(now.receipt, now.sign.shift(deltaPt)));
+    setState(() => _signOffset = signOffsetOf(moved.receipt, moved.sign));
   }
 
   @override
@@ -477,7 +508,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         const SizedBox(height: 8),
         if (hasReceipt)
           Text(
-            keepWords(hasSign ? '영수증 위쪽·아래쪽을 눌러 서명 자리를 바꿀 수 있어요' : '서명을 한 번 등록해 두면 다음부터는 바로 얹어요'),
+            keepWords(hasSign ? '서명을 손가락으로 끌어서 원하는 곳에 옮길 수 있어요' : '서명을 한 번 등록해 두면 다음부터는 바로 얹어요'),
             key: const ValueKey('receipt_hint'),
             textAlign: TextAlign.center,
             style: hintStyle,
@@ -539,7 +570,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     );
   }
 
-  /// A4 미리보기 (PDF 와 같은 배치). 영수증이 있으면 위쪽 절반을 누르면 서명 위, 아래쪽 절반은 서명 아래
+  /// A4 미리보기 (PDF 와 같은 배치). 서명은 끌어서 옮긴다 (2.2.5, 손을 떼면 자리 저장)
   Widget _preview() => AspectRatio(
         aspectRatio: kA4Width / kA4Height,
         child: Container(
@@ -575,19 +606,52 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               imageHeight: _receiptSize!.height,
               signWidth: signSize.width,
               signHeight: signSize.height,
-              signTop: _signTop,
+              signOffset: _signOffset,
             );
             Widget at(Rect r, Widget child) =>
                 Positioned(left: r.left * k, top: r.top * k, width: r.width * k, height: r.height * k, child: child);
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: sign == null ? null : (d) => _setSignTop(d.localPosition.dy < c.maxHeight / 2),
-              child: Stack(children: [
+            return Stack(clipBehavior: Clip.none, children: [
                 at(l.receipt, Image.memory(receipt, fit: BoxFit.fill)),
                 at(
                   l.sign,
                   sign != null
-                      ? Image.memory(sign, fit: BoxFit.fill)
+                      // 서명에 닿은 손가락은 목록 스크롤보다 먼저 잡고(Eager), 움직임은 Listener 로 받는다
+                      ? Listener(
+                          onPointerMove: (e) => _dragSign(e.delta / k),
+                          onPointerUp: (_) {
+                            final o = _signOffset;
+                            if (o != null) widget.store.setSignOffset(o);
+                          },
+                          child: RawGestureDetector(
+                            key: const ValueKey('receipt_sign'),
+                            gestures: {
+                              EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+                                EagerGestureRecognizer.new,
+                                (_) {},
+                              ),
+                            },
+                            child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: kGold.withValues(alpha: 0.8)),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                                child: Image.memory(sign, fit: BoxFit.fill),
+                              ),
+                              // 옮길 수 있다는 표시 (미리보기에만, PDF 엔 없음)
+                              Positioned(
+                                left: -9,
+                                top: -9,
+                                child: Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: const BoxDecoration(color: kGold, shape: BoxShape.circle),
+                                  child: const Icon(Icons.open_with, size: 12, color: kGoldText),
+                                ),
+                              ),
+                            ]),
+                          ),
+                        )
                       : Container(
                           decoration: BoxDecoration(
                             border: Border.all(color: const Color(0xFFBDC1C6)),
@@ -602,8 +666,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                           ),
                         ),
                 ),
-              ]),
-            );
+              ]);
           }),
         ),
       );

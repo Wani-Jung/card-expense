@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:card_expense/layout.dart';
 import 'package:card_expense/receipt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,8 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('A4 배치', () {
-    test('서명 위: 서명이 영수증 바로 위, 오른쪽 끝 맞춤, 왼쪽 여백 작게', () {
-      final l = receiptLayout(imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100, signTop: true);
+    test('기본 자리: 서명이 영수증 바로 위, 오른쪽 끝 맞춤, 왼쪽 여백 작게', () {
+      final l = receiptLayout(imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100);
       expect(l.receipt.left, kReceiptLeft);
       expect(l.receipt.left, lessThan(40));
       expect(l.sign.bottom, lessThanOrEqualTo(l.receipt.top));
@@ -19,22 +20,29 @@ void main() {
       expect(l.receipt.width, lessThanOrEqualTo(kReceiptMaxWidth + 0.01));
     });
 
-    test('서명 아래: 서명이 영수증 바로 아래, 페이지 안', () {
-      final l = receiptLayout(imageWidth: 600, imageHeight: 3000, signWidth: 300, signHeight: 100, signTop: false);
-      expect(l.sign.top, greaterThanOrEqualTo(l.receipt.bottom));
-      expect(l.sign.bottom, lessThanOrEqualTo(kA4Height - kReceiptBottom + 0.01));
-      expect(l.receipt.top, kReceiptTop);
+    test('옮긴 자리: 영수증 오른쪽 위 기준, 페이지 밖으로는 안 나감 (2.2.5)', () {
+      final base = receiptLayout(imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100);
+      final moved = receiptLayout(
+          imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100, signOffset: const Offset(-200, 300));
+      expect(moved.receipt, base.receipt);
+      expect(moved.sign.left, closeTo(base.receipt.right - 200, 0.01));
+      expect(moved.sign.top, closeTo(base.receipt.top + 300, 0.01));
+      expect(signOffsetOf(moved.receipt, moved.sign), const Offset(-200, 300));
+      final out = receiptLayout(
+          imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100, signOffset: const Offset(5000, 5000));
+      expect(out.sign.right, closeTo(kA4Width, 0.01));
+      expect(out.sign.bottom, closeTo(kA4Height, 0.01));
     });
 
     test('서명 크기: 폭 150, 길쭉하면 높이 60 에 맞춤', () {
-      final wide = receiptLayout(imageWidth: 600, imageHeight: 900, signWidth: 600, signHeight: 100, signTop: true);
+      final wide = receiptLayout(imageWidth: 600, imageHeight: 900, signWidth: 600, signHeight: 100);
       expect(wide.sign.width, closeTo(kSignWidth, 0.01));
-      final tall = receiptLayout(imageWidth: 600, imageHeight: 900, signWidth: 100, signHeight: 100, signTop: true);
+      final tall = receiptLayout(imageWidth: 600, imageHeight: 900, signWidth: 100, signHeight: 100);
       expect(tall.sign.height, closeTo(kSignMaxHeight, 0.01));
     });
 
     test('가로로 넓은 사진도 페이지 안', () {
-      final l = receiptLayout(imageWidth: 3000, imageHeight: 500, signWidth: 300, signHeight: 100, signTop: true);
+      final l = receiptLayout(imageWidth: 3000, imageHeight: 500, signWidth: 300, signHeight: 100);
       expect(l.receipt.right, lessThanOrEqualTo(kA4Width - kReceiptRight + 0.01));
     });
   });
@@ -57,11 +65,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final s = ReceiptStore(await SharedPreferences.getInstance());
     expect(s.mail, '');
-    expect(s.signTop, isTrue);
+    expect(s.signOffset, isNull);
     await s.setMail('x@y.kr');
-    await s.setSignTop(false);
+    await s.setSignOffset(const Offset(-10, 20));
     expect(s.mail, 'x@y.kr');
-    expect(s.signTop, isFalse);
+    expect(s.signOffset, const Offset(-10, 20));
   });
 
   group('화면', () {
@@ -139,14 +147,16 @@ void main() {
       expect(find.byKey(const ValueKey('receipt_register_sign')), findsNothing);
       expect(find.text('서명 자리'), findsNothing);
 
-      // 미리보기 아래쪽을 누르면 서명 아래, 위쪽을 누르면 다시 위
-      final box = t.getRect(find.byKey(const ValueKey('receipt_preview')));
-      await t.tapAt(Offset(box.center.dx, box.bottom - 10));
+      // 서명을 끌어 아래로 옮기면 자리가 저장된다 (목록은 안 움직임)
+      expect(find.text(keepWords('서명을 손가락으로 끌어서 원하는 곳에 옮길 수 있어요')), findsOneWidget);
+      final before = t.getRect(find.byKey(const ValueKey('receipt_sign')));
+      await t.drag(find.byKey(const ValueKey('receipt_sign')), const Offset(-30, 80));
       await t.pump();
-      expect(store.signTop, isFalse);
-      await t.tapAt(Offset(box.center.dx, box.top + 10));
-      await t.pump();
-      expect(store.signTop, isTrue);
+      final after = t.getRect(find.byKey(const ValueKey('receipt_sign')));
+      expect(after.top, greaterThan(before.top + 40));
+      expect(after.left, lessThan(before.left - 10));
+      expect(store.signOffset, isNotNull);
+      expect(store.signOffset!.dy, greaterThan(0));
 
       await t.tap(find.byKey(const ValueKey('receipt_send')));
       await settle(t);
@@ -156,6 +166,14 @@ void main() {
       expect(sentPath, endsWith('.pdf'));
       final pdf = File(sentPath!).readAsBytesSync();
       expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+    });
+
+    testWidgets('서명 등록 칸: 정사각형 + 예시 (2.2.5)', (t) async {
+      await t.pumpWidget(const MaterialApp(home: SignatureScreen()));
+      final pad = t.getSize(find.byKey(const ValueKey('sign_pad')));
+      expect(pad.width, closeTo(pad.height, 1));
+      expect(find.text('(예: 한★공 홍길동)'), findsOneWidget);
+      expect(find.text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.')), findsOneWidget);
     });
   });
 }

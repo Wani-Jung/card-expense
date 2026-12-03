@@ -167,7 +167,7 @@ void main() {
     await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsOneWidget);
-    expect(find.text('안전 OX Quiz · 법령 Quiz 4종 · 결제 영수증'), findsOneWidget);
+    expect(find.text('업무 Quiz · 결제 영수증'), findsOneWidget);
     expect(find.text('카드 0000 · 발신 1588-1600'), findsOneWidget);
     expect(find.text('문자 읽기 꺼짐 · 알림 감지 꺼짐'), findsOneWidget); // 2.1.7: 시스템 권한 그대로, 문자 읽기 먼저
 
@@ -299,6 +299,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('실험실'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('업무 Quiz'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('연속 1일 · 정답률 '), findsOneWidget);
     await tester.tap(find.text('안전 OX Quiz'));
     await tester.pumpAndSettle();
@@ -386,6 +388,8 @@ void main() {
 
       // 실험실 > 안전 OX Quiz → 챌린지 시작 화면
       await tester.tap(find.text('실험실'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('업무 Quiz'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('안전 OX Quiz'));
       await tester.pumpAndSettle();

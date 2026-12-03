@@ -56,7 +56,7 @@ void main() {
       Future<void> noop() async {}
       await tester.pumpWidget(
         MaterialApp(
-          home: LabScreen(quizSummary: () => '', onQuiz: noop, onLaw: (_) => noop()),
+          home: WorkQuizScreen(quizSummary: () => '', onQuiz: noop, onLaw: (_) => noop()),
         ),
       );
       expect(find.text('안전 OX Quiz'), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
       await tester.tap(find.byTooltip('메뉴'));
       await tester.pumpAndSettle();
       expect(find.text('실험실'), findsOneWidget);
-      expect(find.text('안전 OX Quiz · 법령 Quiz 4종 · 결제 영수증'), findsOneWidget);
+      expect(find.text('업무 Quiz · 결제 영수증'), findsOneWidget);
     });
   });
 }

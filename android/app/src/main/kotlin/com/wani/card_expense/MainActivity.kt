@@ -305,10 +305,31 @@ class MainActivity : FlutterActivity() {
             clipData = android.content.ClipData.newRawUri(file.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        // 메일 앱만 고르게 (mailto 선택자). 메일 앱이 없으면 공유창
-        val mailOnly = Intent(send).apply { selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")) }
+        // 메일 앱만 (2.2.5): mailto 를 받는 앱을 찾아 그 앱으로 바로 ACTION_SEND. 예전 selector + 선택창은
+        // 폰에서 '작업을 수행할 수 있는 앱이 없습니다'가 떴다. 하나면 바로, 여럿이면 그 앱들만 고르게, 없으면 공유창
+        val mailApps = try {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")), 0)
+                .map { it.activityInfo.packageName }.distinct()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val targets = mailApps.map { Intent(send).setPackage(it) }.filter {
+            try {
+                @Suppress("DEPRECATION")
+                packageManager.queryIntentActivities(it, 0).isNotEmpty()
+            } catch (_: Exception) {
+                false
+            }
+        }
         return try {
-            startActivity(Intent.createChooser(mailOnly, "메일 앱 선택"))
+            when (targets.size) {
+                0 -> startActivity(Intent.createChooser(send, "보낼 앱 선택"))
+                1 -> startActivity(targets[0])
+                else -> startActivity(Intent.createChooser(targets[0], "메일 앱 선택").apply {
+                    putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.drop(1).toTypedArray())
+                })
+            }
             true
         } catch (_: Exception) {
             try {

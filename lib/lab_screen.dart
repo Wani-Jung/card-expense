@@ -7,9 +7,12 @@ import 'layout.dart';
 import 'menu_screen.dart';
 import 'rural_quiz.dart';
 
-/// 메뉴 > 실험실 (REQ-47·51): 안전 OX Quiz, 법령 Quiz 4종([kLawQuizzes] 순서).
-/// 2.2.0: 'Quiz' 묶음(소제목) 아래 퀴즈들과 출처·고지, 그 아래 '업무 도구' 묶음에 결제 영수증 보내기. 항목을 누르면 그 화면, 돌아오면 설명을 다시 읽는다.
-/// 법령 Quiz 는 부제 없이 제목만(2.0.3). `kShowRuralQuiz` 일 때만 (REQ-62 부터 스토어판에도), 맨 아래에 출처·고지 `LawSourceNotice`.
+/// 실험실 '업무 Quiz' 항목 이름·설명 (2.2.5)
+const kWorkQuizTitle = '업무 Quiz';
+String get workQuizSubtitle => kShowRuralQuiz ? '안전 OX Quiz · 법령 Quiz 4종' : '안전 OX Quiz';
+
+/// 메뉴 > 실험실 (REQ-47·51, 2.2.5 정리): [업무 Quiz] 한 항목(누르면 퀴즈 목록 [WorkQuizScreen]) + [결제 영수증 보내기].
+/// 항목을 누르면 그 화면, 돌아오면 설명을 다시 읽는다.
 class LabScreen extends StatefulWidget {
   final String Function() quizSummary;
   final Future<void> Function() onQuiz;
@@ -46,27 +49,18 @@ class _LabScreenState extends State<LabScreen> {
             style: const TextStyle(fontSize: 12, color: Color(0xFF5F6368)),
           ),
         ),
-        const LabSectionTitle('Quiz'),
         ListTile(
+          key: const ValueKey('lab_work_quiz'),
           leading: const QuizIcon(),
-          title: const Text('안전 OX Quiz'),
-          subtitle: Text(widget.quizSummary(), style: const TextStyle(fontSize: 12)),
+          title: const Text(kWorkQuizTitle),
+          subtitle: Text(workQuizSubtitle, style: const TextStyle(fontSize: 12)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: _then(widget.onQuiz),
+          onTap: _then(() => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => WorkQuizScreen(quizSummary: widget.quizSummary, onQuiz: widget.onQuiz, onLaw: widget.onLaw),
+              ))),
         ),
-        if (kShowRuralQuiz)
-          for (final law in kLawQuizzes) ...[
-            const Divider(height: 1, thickness: 0.5),
-            ListTile(
-              leading: Icon(law.icon),
-              title: Text(law.title), // 부제 없이 제목만 (2.0.3), ListTile 이 줄 가운데에 맞춘다
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _then(() => widget.onLaw(law)),
-            ),
-          ],
-        if (kShowRuralQuiz) const LawSourceNotice(),
         if (widget.onReceipt != null) ...[
-          const LabSectionTitle('업무 도구'),
+          const Divider(height: 1, thickness: 0.5),
           ListTile(
             leading: const Icon(Icons.receipt_long_outlined),
             title: const Text(kReceiptTitle),
@@ -80,14 +74,49 @@ class _LabScreenState extends State<LabScreen> {
   );
 }
 
-/// 실험실 묶음 소제목 (2.2.0)
-class LabSectionTitle extends StatelessWidget {
-  final String text;
-  const LabSectionTitle(this.text, {super.key});
+/// 실험실 > 업무 Quiz (2.2.5): 안전 OX Quiz(설명 '연속 N일 · 정답률 NN%'), 법령 Quiz 4종([kLawQuizzes] 순서, 부제 없이 제목만),
+/// `kShowRuralQuiz` 일 때 맨 아래 출처·고지 [LawSourceNotice](원문 출처~기준일)
+class WorkQuizScreen extends StatefulWidget {
+  final String Function() quizSummary;
+  final Future<void> Function() onQuiz;
+  final Future<void> Function(LawQuiz) onLaw;
+  const WorkQuizScreen({super.key, required this.quizSummary, required this.onQuiz, required this.onLaw});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1F3A68))),
-      );
+  State<WorkQuizScreen> createState() => _WorkQuizScreenState();
+}
+
+class _WorkQuizScreenState extends State<WorkQuizScreen> {
+  VoidCallback _then(Future<void> Function() f) => () async {
+    await f();
+    if (mounted) setState(() {});
+  };
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text(kWorkQuizTitle)),
+    body: ListView(
+      padding: EdgeInsets.only(bottom: listBottomPad(context)),
+      children: [
+        ListTile(
+          leading: const QuizIcon(),
+          title: const Text('안전 OX Quiz'),
+          subtitle: Text(widget.quizSummary(), style: const TextStyle(fontSize: 12)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _then(widget.onQuiz),
+        ),
+        if (kShowRuralQuiz)
+          for (final law in kLawQuizzes) ...[
+            const Divider(height: 1, thickness: 0.5),
+            ListTile(
+              leading: Icon(law.icon),
+              title: Text(law.title),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _then(() => widget.onLaw(law)),
+            ),
+          ],
+        if (kShowRuralQuiz) const LawSourceNotice(),
+      ],
+    ),
+  );
 }
