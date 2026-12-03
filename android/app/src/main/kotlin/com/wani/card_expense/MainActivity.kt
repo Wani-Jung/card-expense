@@ -12,6 +12,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import kotlin.concurrent.thread
 import androidx.core.content.FileProvider
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -207,19 +209,40 @@ class MainActivity : FlutterActivity() {
             .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
             .build()
-        GmsDocumentScanning.getClient(options).getStartScanIntent(this)
+        val scanner = GmsDocumentScanning.getClient(options)
+        // 문서 스캐너는 Play 서비스 선택 모듈이라 처음엔 내려받아야 한다 (2.2.2)
+        val modules = ModuleInstall.getClient(this)
+        modules.areModulesAvailable(scanner)
+            .addOnSuccessListener { r ->
+                if (r.areModulesAvailable()) {
+                    startScan(scanner)
+                } else {
+                    modules.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build())
+                        .addOnSuccessListener { res ->
+                            if (res.areModulesAlreadyInstalled()) startScan(scanner)
+                            else scanFail("MODULE_DOWNLOADING", "downloading")
+                        }
+                        .addOnFailureListener { e -> scanFail("MODULE_FAILED", e.toString()) }
+                }
+            }
+            .addOnFailureListener { startScan(scanner) }
+    }
+
+    private fun startScan(scanner: com.google.mlkit.vision.documentscanner.GmsDocumentScanner) {
+        scanner.getStartScanIntent(this)
             .addOnSuccessListener { sender ->
                 try {
                     startIntentSenderForResult(sender, REQUEST_SCAN, null, 0, 0, 0)
                 } catch (e: Exception) {
-                    scanResult?.error("SCAN_FAILED", e.message, null)
-                    scanResult = null
+                    scanFail("SCAN_FAILED", e.toString())
                 }
             }
-            .addOnFailureListener { e ->
-                scanResult?.error("SCAN_FAILED", e.message, null)
-                scanResult = null
-            }
+            .addOnFailureListener { e -> scanFail("SCAN_FAILED", e.toString()) }
+    }
+
+    private fun scanFail(code: String, msg: String) {
+        scanResult?.error(code, msg, null)
+        scanResult = null
     }
 
     @Deprecated("FlutterActivity 는 Activity 라 Activity Result API 대신 이걸 쓴다")

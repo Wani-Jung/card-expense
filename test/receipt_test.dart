@@ -39,6 +39,12 @@ void main() {
     });
   });
 
+  test('스캐너 오류 안내 (2.2.2)', () {
+    expect(scanErrorText('MODULE_DOWNLOADING', 'x'), contains('내려받는 중'));
+    expect(scanErrorText('SCAN_FAILED', 'boom'), '영수증 스캐너를 열 수 없어요\n(boom)');
+    expect(scanErrorText('SCAN_FAILED', 'a' * 200).length, lessThan(110));
+  });
+
   test('메일 주소·제목', () {
     expect(looksLikeMail('a@b.co'), isTrue);
     expect(looksLikeMail(' a@b.co '), isTrue);

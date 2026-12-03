@@ -92,6 +92,8 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     // 실험실 > 영수증 서명 보내기 (2.2.0): Play 서비스 문서 스캐너 — 테두리 자동 자르기·반듯하게, 갤러리 사진도. 카메라 권한 필요 없음
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // 스캐너 모듈이 없으면 먼저 내려받기 (ModuleInstall, 2.2.2)
+    implementation("com.google.android.gms:play-services-base:18.5.0")
     // 영수증 PDF 를 메일 앱에 넘길 FileProvider
     implementation("androidx.core:core-ktx:1.13.1")
     testImplementation("junit:junit:4.13.2")

@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,6 +113,14 @@ class ReceiptStore {
   Future<void> setMail(String v) => prefs.setString('receipt_mail_v1', v.trim());
   bool get signTop => prefs.getBool('receipt_sign_top_v1') ?? true;
   Future<void> setSignTop(bool v) => prefs.setBool('receipt_sign_top_v1', v);
+}
+
+/// 스캐너를 못 열 때 안내 (2.2.2: 이유 한 줄을 같이 보여 원인을 찾게)
+String scanErrorText(String code, String? message) {
+  if (code == 'MODULE_DOWNLOADING') return '스캐너를 내려받는 중이에요. 잠시 뒤 다시 눌러 주세요';
+  final m = (message ?? code).trim();
+  final short = m.length > 80 ? '${m.substring(0, 80)}…' : m;
+  return short.isEmpty ? '영수증 스캐너를 열 수 없어요' : '영수증 스캐너를 열 수 없어요\n($short)';
 }
 
 /// 화면 이름 (실험실 항목·앱바)
@@ -347,8 +355,11 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     String? path;
     try {
       path = await widget.scan();
-    } catch (_) {
-      if (mounted) _toast('이 휴대폰에서는 영수증 스캔을 쓸 수 없어요');
+    } on PlatformException catch (e) {
+      if (mounted) _toast(scanErrorText(e.code, e.message));
+      return;
+    } catch (e) {
+      if (mounted) _toast(scanErrorText('', '$e'));
       return;
     }
     if (path == null) return; // 취소
