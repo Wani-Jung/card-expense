@@ -119,7 +119,7 @@ class ReceiptStore {
 String scanErrorText(String code, String? message) {
   if (code == 'MODULE_DOWNLOADING') return '스캐너를 내려받는 중이에요. 잠시 뒤 다시 눌러 주세요';
   final m = (message ?? code).trim();
-  final short = m.length > 80 ? '${m.substring(0, 80)}…' : m;
+  final short = m.length > 160 ? '${m.substring(0, 160)}…' : m;
   return short.isEmpty ? '영수증 스캐너를 열 수 없어요' : '영수증 스캐너를 열 수 없어요\n($short)';
 }
 
@@ -352,6 +352,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   }
 
   Future<void> _scan() async {
+    if (_busy) return; // 스캐너가 떠 있는 동안 다시 누르지 않게 (2.2.3)
+    setState(() => _busy = true);
     String? path;
     try {
       path = await widget.scan();
@@ -361,6 +363,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     } catch (e) {
       if (mounted) _toast(scanErrorText('', '$e'));
       return;
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
     if (path == null) return; // 취소
     final b = await File(path).readAsBytes();

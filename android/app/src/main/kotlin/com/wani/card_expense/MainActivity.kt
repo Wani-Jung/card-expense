@@ -201,31 +201,56 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun scanReceipt(result: MethodChannel.Result) {
-        scanResult?.success(null)
-        scanResult = result
-        val options = GmsDocumentScannerOptions.Builder()
-            .setGalleryImportAllowed(true)
-            .setPageLimit(1)
-            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
-            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
-            .build()
-        val scanner = GmsDocumentScanning.getClient(options)
-        // 문서 스캐너는 Play 서비스 선택 모듈이라 처음엔 내려받아야 한다 (2.2.2)
-        val modules = ModuleInstall.getClient(this)
-        modules.areModulesAvailable(scanner)
-            .addOnSuccessListener { r ->
-                if (r.areModulesAvailable()) {
-                    startScan(scanner)
-                } else {
-                    modules.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build())
-                        .addOnSuccessListener { res ->
-                            if (res.areModulesAlreadyInstalled()) startScan(scanner)
-                            else scanFail("MODULE_DOWNLOADING", "downloading")
+        // 2.2.3: 한 요청에 답은 한 번만 (폰에서 'Reply already submitted' 가 나서)
+        scanResult?.let { it.success(null) }
+        scanResult = OnceResult(result)
+        try {
+            val options = GmsDocumentScannerOptions.Builder()
+                .setGalleryImportAllowed(true)
+                .setPageLimit(1)
+                .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+                .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
+                .build()
+            val scanner = GmsDocumentScanning.getClient(options)
+            // 문서 스캐너는 Play 서비스 선택 모듈이라 처음엔 내려받아야 한다 (2.2.2)
+            val modules = ModuleInstall.getClient(this)
+            modules.areModulesAvailable(scanner)
+                .addOnSuccessListener { r ->
+                    guard {
+                        if (r.areModulesAvailable()) {
+                            startScan(scanner)
+                        } else {
+                            modules.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build())
+                                .addOnSuccessListener { res ->
+                                    guard {
+                                        if (res.areModulesAlreadyInstalled()) startScan(scanner)
+                                        else scanFail("MODULE_DOWNLOADING", "downloading")
+                                    }
+                                }
+                                .addOnFailureListener { e -> scanFail("MODULE_FAILED", where(e)) }
                         }
-                        .addOnFailureListener { e -> scanFail("MODULE_FAILED", e.toString()) }
+                    }
                 }
-            }
-            .addOnFailureListener { startScan(scanner) }
+                .addOnFailureListener { guard { startScan(scanner) } }
+        } catch (e: Throwable) {
+            scanFail("SCAN_FAILED", where(e))
+        }
+    }
+
+    /// 리스너 안에서 난 오류도 화면에 이유로 보이게
+    private inline fun guard(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            scanFail("SCAN_FAILED", where(e))
+        }
+    }
+
+    /// 오류 종류 + 우리 코드에서 난 자리 (원인 찾기용, 2.2.3)
+    private fun where(e: Throwable): String {
+        val at = e.stackTrace.firstOrNull { it.className.startsWith("com.wani") } ?: e.stackTrace.firstOrNull()
+        val place = at?.let { "${it.fileName}:${it.lineNumber}" } ?: "?"
+        return "${e.javaClass.simpleName}: ${e.message} @$place"
     }
 
     private fun startScan(scanner: com.google.mlkit.vision.documentscanner.GmsDocumentScanner) {
@@ -233,11 +258,11 @@ class MainActivity : FlutterActivity() {
             .addOnSuccessListener { sender ->
                 try {
                     startIntentSenderForResult(sender, REQUEST_SCAN, null, 0, 0, 0)
-                } catch (e: Exception) {
-                    scanFail("SCAN_FAILED", e.toString())
+                } catch (e: Throwable) {
+                    scanFail("SCAN_FAILED", where(e))
                 }
             }
-            .addOnFailureListener { e -> scanFail("SCAN_FAILED", e.toString()) }
+            .addOnFailureListener { e -> scanFail("SCAN_FAILED", where(e)) }
     }
 
     private fun scanFail(code: String, msg: String) {
@@ -325,5 +350,25 @@ class MainActivity : FlutterActivity() {
         startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
         )
+    }
+}
+
+/// 답을 한 번만 보내는 Result (두 번째부터는 버림)
+class OnceResult(private val r: MethodChannel.Result) : MethodChannel.Result {
+    private var done = false
+    override fun success(result: Any?) {
+        if (done) return
+        done = true
+        r.success(result)
+    }
+    override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
+        if (done) return
+        done = true
+        r.error(errorCode, errorMessage, errorDetails)
+    }
+    override fun notImplemented() {
+        if (done) return
+        done = true
+        r.notImplemented()
     }
 }
