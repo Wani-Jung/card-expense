@@ -85,21 +85,36 @@ object SmsInbox {
     private const val MAX_ROWS = 50000
     private const val MAX_SAMPLES = 8
 
-    /** 열리는 저장소면 기간 안의 행마다 (주소, 본문, 시각)을 [each] 로 넘긴다. 막혀 있거나 본문 컬럼이 없으면 아무것도 안 함. 예외는 삼킨다. */
+    /** 열리는 저장소면 기간 안의 행마다 (주소, 본문, 시각)을 [each] 로 넘긴다. 막혀 있거나 본문 컬럼이 없으면 아무것도 안 함. 예외는 삼킨다.
+     *  2.1.11: 예전엔 저장소마다 처음부터 끝까지(최대 5만 행) 훑어서, 며칠치 새로고침도 오래 걸렸다.
+     *  이제 날짜 칸으로 최신순 정렬해 읽다가 기간 시작보다 이른 행이 나오면 멈춘다. 정렬이 안 되는 저장소만 예전처럼 전부. */
     private fun scanOther(ctx: Context, uri: String, fromMs: Long, toMs: Long, each: (String?, String, Long) -> Unit) {
+        val u = Uri.parse(uri)
+        // 칸 이름만 먼저 본다 (행은 읽지 않음)
+        val cols = try {
+            ctx.contentResolver.query(u, null, null, null, null)?.use { it.columnNames.toList() }
+        } catch (_: Exception) { null } ?: return
+        val bodyCol = BODY_COLUMNS.firstOrNull { it in cols } ?: return
+        // 날짜 칸이 없는 저장소는 기간을 걸 수 없으니 통째로 건너뛴다 (REQ-69: 예전엔 '지금'으로 쳐서 기간과 상관없이 다 읽었다)
+        val dateCol = DATE_COLUMNS.firstOrNull { it in cols } ?: return
+        val addrCol = ADDRESS_COLUMNS.firstOrNull { it in cols }
+        val projection = listOfNotNull(bodyCol, dateCol, addrCol).toTypedArray()
+        val sorted = try {
+            ctx.contentResolver.query(u, projection, null, null, "$dateCol DESC")
+        } catch (_: Exception) { null }
+        val cursor = sorted ?: try {
+            ctx.contentResolver.query(u, projection, null, null, null)
+        } catch (_: Exception) { null } ?: return
         try {
-            ctx.contentResolver.query(Uri.parse(uri), null, null, null, null)?.use { c ->
-                val bodyIdx = BODY_COLUMNS.map { c.getColumnIndex(it) }.firstOrNull { it >= 0 } ?: return
-                // 날짜 칸이 없는 저장소는 기간을 걸 수 없으니 통째로 건너뛴다 (REQ-69: 예전엔 '지금'으로 쳐서 기간과 상관없이 다 읽었다)
-                val dateIdx = DATE_COLUMNS.map { c.getColumnIndex(it) }.firstOrNull { it >= 0 } ?: return
-                val addrIdx = ADDRESS_COLUMNS.map { c.getColumnIndex(it) }.firstOrNull { it >= 0 }
+            cursor.use { c ->
                 var rows = 0
                 while (c.moveToNext() && rows < MAX_ROWS) {
                     rows++
-                    val body = try { c.getString(bodyIdx) } catch (_: Exception) { null } ?: continue
-                    val ts = InboxDate.toMillis(try { c.getLong(dateIdx) } catch (_: Exception) { null })
-                    if (ts == null || !InboxDate.inRange(ts, fromMs, toMs)) continue
-                    val address = addrIdx?.let { try { c.getString(it) } catch (_: Exception) { null } }
+                    val ts = InboxDate.toMillis(try { c.getLong(1) } catch (_: Exception) { null }) ?: continue
+                    if (sorted != null && ts < fromMs) break // 최신순이라 여기부터는 전부 기간 전
+                    if (!InboxDate.inRange(ts, fromMs, toMs)) continue
+                    val body = try { c.getString(0) } catch (_: Exception) { null } ?: continue
+                    val address = if (addrCol != null) try { c.getString(2) } catch (_: Exception) { null } else null
                     each(address, body, ts)
                 }
             }

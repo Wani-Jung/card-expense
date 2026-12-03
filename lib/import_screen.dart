@@ -120,7 +120,7 @@ DateTime catchUpMarkAfter(DateTime? old, DateTime readEnd, DateTime now) {
     (start: _day(mark), end: now.add(const Duration(minutes: 1)));
 
 /// 새로고침 결과 문구: 넣은 게 있으면 '분류 대기에 n건 넣었어요', 없으면 아래
-const kRefreshNothing = '새 카드 문자가 없어요';
+const kRefreshNothing = '새 결제 문자가 없어요';
 
 /// 새로고침했는데 '지난 문자 불러오기'를 한 번도 안 했을 때 안내 팝업 (2.1.7)
 const kRefreshNeedImportTitle = '지난 문자 불러오기를 먼저 해 주세요';
@@ -308,6 +308,8 @@ class _ImportRangePanelState extends State<ImportRangePanel> {
       firstDate: DateTime(2000),
       lastDate: _day(now), // 미래 날짜는 고를 수 없게
       helpText: start ? '시작일' : '종료일',
+      // 2.1.11: 앱 문구 한국어(main.dart locale ko)라 '2026년 12월'·요일 일~토·[취소][확인]. 글자 입력 모드(연필)는 숨김
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
     );
     if (d == null) return;
     start ? _set(d, _to) : _set(_from, d);

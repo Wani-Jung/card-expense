@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -165,6 +166,10 @@ class _CardExpenseAppState extends State<CardExpenseApp> {
     return MaterialApp(
       title: kAppName,
       debugShowCheckedModeBanner: false,
+      // 달력(날짜 고르기)·복사/붙여넣기 메뉴 같은 기본 문구를 한국어로 (2.1.11)
+      locale: const Locale('ko'),
+      supportedLocales: const [Locale('ko')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildTheme(),
       // v1.0.0 에서 올라온 경우 카드번호만 있으므로 발신번호까지 받는다.
       home: _onboarding || _digits == null || _sender == null
@@ -1496,10 +1501,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                 onNext: () => _step(1),
               ),
               // 표를 왼쪽으로 밀면 ▶, 오른쪽으로 밀면 ◀ 와 같다. 수립 칸 터치·보기 선택은 그대로
-              // 2.1.10: 당길 때는 월 줄·제목은 그대로, 단위 줄부터 아래만 따라 내려온다
-              Transform.translate(
-                offset: Offset(0, _pullOffset),
-                child: _SwipeArea(
+              // 2.1.11: 당길 때 요약표(단위 줄·표)도 그대로, 구분선 아래 목록만 따라 내려온다
+              _SwipeArea(
                 onSwipe: _step,
                 child: _SlideSwitcher(
                   dir: _slideDir,
@@ -1535,7 +1538,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                         '차량비', _budgets.forMonth(_month).car, (w) => _budgets.setCar(_month, w)),
                   ),
                 ),
-              ),
               ),
           ]),
         );
@@ -1619,7 +1621,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         // 틀고정: 아래 목록은 휴대폰 하단 버튼(내비게이션 바) 위에서 끝난다 → 버튼 뒤로 카드가 깔리지 않게 (2.1.1)
         final navBar = MediaQuery.of(context).viewPadding.bottom;
         // 2.1.9: 요약표 쪽에서 당기면 손가락 따라 내려왔다가 놓으면 튕겨 올라가며 새로고침
-        // 2.1.10: 월 줄·제목은 고정, 단위 줄부터 아래(표·구분선·목록)만 내려온다
+        // 2.1.11: 월 줄·제목·요약표는 고정, 구분선 아래(구분선·목록)만 내려온다 (2.1.10 은 단위 줄부터 내려왔음)
         return Column(children: [
           // 2.1.2: 앱바와 월 줄 사이 여백 줄임 (예전 위 8)
           // 제스처 경쟁에 끼지 않는 Listener 로 손가락만 본다 (요약표 좌우 넘김·탭은 그대로)

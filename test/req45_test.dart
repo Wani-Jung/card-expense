@@ -209,7 +209,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(UnclassifiedScreen), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('뒤로'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('메뉴'), findsOneWidget); // 메인으로
     });

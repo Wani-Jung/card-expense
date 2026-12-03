@@ -84,6 +84,7 @@ void main() {
     final now = DateTime.now();
     final title = '${now.year}년 ${now.month}월';
     final titleY = tester.getTopLeft(find.text(title)).dy;
+    final inviteY = tester.getTopLeft(find.byKey(const ValueKey('invite_sms'))).dy;
     await tester.drag(find.text('수립'), const Offset(-80, 120));
     await tester.pumpAndSettle();
     expect(find.text(kRefreshNeedSmsTitle), findsNothing);
@@ -93,13 +94,14 @@ void main() {
       await g.moveBy(const Offset(0, 30));
       await tester.pump();
     }
-    expect(tester.getTopLeft(find.text('수립')).dy, greaterThan(y + 40));
-    // 2.1.10: 월 줄·제목은 그대로 (단위 줄부터 아래만 내려옴)
+    // 2.1.11: 월 줄·제목·요약표는 그대로, 구분선 아래 목록만 내려온다
+    expect(tester.getTopLeft(find.byKey(const ValueKey('invite_sms'))).dy, greaterThan(inviteY + 40));
+    expect(tester.getTopLeft(find.text('수립')).dy, y);
     expect(tester.getTopLeft(find.text(title)).dy, titleY);
     await g.up();
     await tester.pumpAndSettle();
     expect(find.text(kRefreshNeedSmsTitle), findsOneWidget); // 새로고침이 돌았다 (권한 꺼짐 팝업)
-    expect(tester.getTopLeft(find.text('수립')).dy, y);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('invite_sms'))).dy, inviteY);
   });
 
   testWidgets('미분류 파란 칸 위아래 여백 (2.1.10: 바깥 세로 10, 안 세로 18 — 예전 표 높이와 2.1.9 의 중간)', (tester) async {

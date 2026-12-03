@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('운영비').first);
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsOneWidget);
     expect(find.text('미분류 내역'), findsOneWidget); // 펼침 그대로
@@ -133,7 +133,7 @@ void main() {
     await tester.tap(find.text('문자 붙여넣기'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsNothing);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsOneWidget);
     expect(find.text('문자 붙여넣기'), findsOneWidget);
@@ -142,7 +142,7 @@ void main() {
     await tester.tap(find.text('등록 업체·추천 키워드'));
     await tester.pumpAndSettle();
     expect(find.text('등록 업체·추천 키워드'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsOneWidget);
   });

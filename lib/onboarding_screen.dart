@@ -17,7 +17,7 @@ const kDefaultSender = '1588-1600';
 const kDigitsHelp = '승인 문자에 적힌 카드번호 끝 4자리\n(예: "NH기업0000승인" 이면 0000)';
 
 /// 발신번호 설명 (REQ-67 12)
-const kSenderHelp = '카드 승인 문자를 보내는 번호 (기본값 $kDefaultSender)\n모르면 기본값 그대로 둬도 돼요 (카드번호로도 찾아요)';
+const kSenderHelp = '기본값: $kDefaultSender'; // 2.1.11: 기본값만 (예전 '카드 승인 문자를 보내는 번호 … 카드번호로도 찾아요')
 
 bool validCardSettings(String digits, String sender) =>
     RegExp(r'^\d{4}$').hasMatch(digits) && normalizeNumber(sender).length >= 7;

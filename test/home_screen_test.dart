@@ -164,7 +164,7 @@ void main() {
     await tester.tap(find.text(kLicenseLabel));
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsOneWidget);
     expect(find.text('안전 OX Quiz · 법령 Quiz 4종'), findsOneWidget);
@@ -189,14 +189,14 @@ void main() {
       await tester.tap(find.text(t));
       await tester.pumpAndSettle();
       expect(find.text(empty), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('뒤로'));
       await tester.pumpAndSettle();
     }
 
     await tester.tap(find.text('카드 문자 설정'));
     await tester.pumpAndSettle();
     expect(find.text('기본값으로'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
 
     // 권한 설정 (2.1.7): 스위치 = 시스템 권한 그대로, 앱 안 '앱에서 사용' 스위치는 없음
@@ -205,7 +205,7 @@ void main() {
     expect(find.text('알림 감지'), findsOneWidget);
     expect(find.text('꺼짐'), findsNWidgets(2)); // 문자 읽기·알림 감지
     expect(find.text('앱에서 사용'), findsNothing);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('문자 읽기 꺼짐 · 알림 감지 꺼짐'), findsOneWidget);
   });
@@ -393,7 +393,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pumpAndSettle();
       expect(find.text('몇 문제에 도전할까요?'), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('뒤로'));
       await tester.pumpAndSettle();
 
       // 안전 OX Quiz 화면 '점수 기록 지우기' 위 스위치로 켜기
