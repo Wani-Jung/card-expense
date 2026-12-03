@@ -11,6 +11,11 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import kotlin.concurrent.thread
+import androidx.core.content.FileProvider
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
@@ -23,6 +28,9 @@ class MainActivity : FlutterActivity() {
 
     // 문자 권한 요청 시각 (창 없이 바로 거부됐는지 보려고)
     private var smsAskedAt = 0L
+
+    // 영수증 스캔 결과를 기다리는 Flutter 쪽 응답 (2.2.0)
+    private var scanResult: MethodChannel.Result? = null
 
     // 알림 권한 요청 결과를 기다리는 Flutter 쪽 응답
     private var notificationResult: MethodChannel.Result? = null
@@ -136,6 +144,19 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "cacheDir" -> result.success(cacheDir.absolutePath)
+                // 앱 전용 저장 폴더 (등록한 서명 이미지, 2.2.0)
+                "filesDir" -> result.success(filesDir.absolutePath)
+                // 실험실 > 영수증 서명 보내기 (2.2.0): 문서 스캐너(촬영 또는 갤러리 → 자동 자르기) → JPEG 경로, 취소면 null
+                "scanReceipt" -> scanReceipt(result)
+                // 만든 PDF 를 메일 앱으로 (받는 사람·제목·첨부를 채워 연다). 메일 앱이 없으면 공유창
+                "sendReceiptMail" -> {
+                    val ok = sendReceiptMail(
+                        call.argument<String>("path") ?: "",
+                        call.argument<String>("to") ?: "",
+                        call.argument<String>("subject") ?: "",
+                    )
+                    result.success(ok)
+                }
                 "syncReminder" -> {
                     val times = call.argument<List<Number>>("times").orEmpty().map { it.toLong() }
                     val dates = call.argument<List<Number>>("dates")?.map { it.toLong() } ?: times
@@ -177,6 +198,80 @@ class MainActivity : FlutterActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
+    private fun scanReceipt(result: MethodChannel.Result) {
+        scanResult?.success(null)
+        scanResult = result
+        val options = GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(true)
+            .setPageLimit(1)
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
+            .build()
+        GmsDocumentScanning.getClient(options).getStartScanIntent(this)
+            .addOnSuccessListener { sender ->
+                try {
+                    startIntentSenderForResult(sender, REQUEST_SCAN, null, 0, 0, 0)
+                } catch (e: Exception) {
+                    scanResult?.error("SCAN_FAILED", e.message, null)
+                    scanResult = null
+                }
+            }
+            .addOnFailureListener { e ->
+                scanResult?.error("SCAN_FAILED", e.message, null)
+                scanResult = null
+            }
+    }
+
+    @Deprecated("FlutterActivity 는 Activity 라 Activity Result API 대신 이걸 쓴다")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_SCAN) return
+        val r = scanResult ?: return
+        scanResult = null
+        val uri = if (resultCode == RESULT_OK) GmsDocumentScanningResult.fromActivityResultIntent(data)?.pages?.firstOrNull()?.imageUri else null
+        if (uri == null) {
+            r.success(null)
+            return
+        }
+        thread {
+            try {
+                val dir = File(cacheDir, "receipts").apply { mkdirs() }
+                val out = File(dir, "scan_${System.currentTimeMillis()}.jpg")
+                contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
+                runOnUiThread { r.success(out.absolutePath) }
+            } catch (e: Exception) {
+                runOnUiThread { r.error("SCAN_FAILED", e.message, null) }
+            }
+        }
+    }
+
+    private fun sendReceiptMail(path: String, to: String, subject: String): Boolean {
+        val file = File(path)
+        if (!file.exists()) return false
+        val uri = FileProvider.getUriForFile(this, "$packageName.receipts", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            if (to.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = android.content.ClipData.newRawUri(file.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        // 메일 앱만 고르게 (mailto 선택자). 메일 앱이 없으면 공유창
+        val mailOnly = Intent(send).apply { selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")) }
+        return try {
+            startActivity(Intent.createChooser(mailOnly, "메일 앱 선택"))
+            true
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent.createChooser(send, "보낼 앱 선택"))
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_NOTIFICATIONS) {
@@ -200,6 +295,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val REQUEST_NOTIFICATIONS = 2
+        const val REQUEST_SCAN = 3
     }
 
     private fun openAppSettings() {

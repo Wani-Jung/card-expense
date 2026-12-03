@@ -29,6 +29,7 @@ import 'paste_screen.dart';
 import 'permission_screen.dart';
 import 'quiz.dart';
 import 'quiz_screens.dart';
+import 'receipt.dart';
 import 'quiz_sheet.dart';
 import 'review_screens.dart';
 import 'demo.dart';
@@ -1189,6 +1190,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
               )),
           onLaw: (l) => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => RuralQuizHomeScreen(store: _laws[l.group]!, bank: () => _loadLaw(l)),
+              )),
+          onReceipt: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ReceiptScreen(store: ReceiptStore(widget.store.prefs)),
               )),
         ),
       ));

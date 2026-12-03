@@ -53,7 +53,10 @@ void main() {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec, isNot(contains('google_mlkit')));
       expect(pubspec, isNot(contains('image_picker')));
-      expect(File('android/app/build.gradle.kts').readAsStringSync(), isNot(contains('mlkit')));
+      // 2.2.0: 영수증 문서 스캐너(Play 서비스)는 허용, 글자 인식(OCR)은 계속 금지
+      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+      expect(gradle, isNot(contains('text-recognition')));
+      expect(gradle.replaceAll('mlkit-document-scanner', ''), isNot(contains('mlkit')));
       expect(File('PRIVACY.md').readAsStringSync(), isNot(contains('ML Kit')));
     });
   });

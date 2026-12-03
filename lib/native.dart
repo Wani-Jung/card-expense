@@ -123,4 +123,21 @@ class Native {
       return null;
     }
   }
+
+  /// 앱 전용 저장 폴더 (등록한 서명 이미지, 2.2.0). 못 받으면 null
+  static Future<String?> filesDir() async {
+    try {
+      return await _ch.invokeMethod<String>('filesDir');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 영수증 스캔 (2.2.0): Play 서비스 문서 스캐너(촬영 또는 갤러리 → 자동 자르기). JPEG 경로, 취소하면 null.
+  /// 스캐너를 못 쓰는 폰이면 예외
+  static Future<String?> scanReceipt() => _ch.invokeMethod<String>('scanReceipt');
+
+  /// 만든 PDF 를 메일 앱으로 (받는 사람·제목·첨부 채움). 열었으면 true
+  static Future<bool> sendReceiptMail({required String path, required String to, required String subject}) async =>
+      await _ch.invokeMethod<bool>('sendReceiptMail', {'path': path, 'to': to, 'subject': subject}) ?? false;
 }

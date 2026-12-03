@@ -77,6 +77,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+            <!-- 영수증 서명 보내기 (2.2.0): 만든 PDF 를 메일 앱에 첨부로 넘긴다 (캐시 폴더 receipts/ 만) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.receipts"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/receipt_paths" />
+        </provider>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

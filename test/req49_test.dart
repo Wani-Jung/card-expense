@@ -81,7 +81,7 @@ void main() {
       await tester.tap(find.byTooltip('메뉴'));
       await tester.pumpAndSettle();
       expect(find.text('실험실'), findsOneWidget);
-      expect(find.text('안전 OX Quiz · 법령 Quiz 4종'), findsOneWidget);
+      expect(find.text('안전 OX Quiz · 법령 Quiz 4종 · 영수증 서명'), findsOneWidget);
     });
   });
 }

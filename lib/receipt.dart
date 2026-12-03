@@ -1,0 +1,563 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'layout.dart';
+import 'native.dart';
+import 'notice_dialog.dart';
+import 'snack.dart';
+
+// ---------------- 실험실 > 영수증 서명 보내기 (2.2.0) ----------------
+// 예전엔 영수증에 서명을 손으로 쓰고 사무실 복합기로 스캔해 업무 PC 로 받았다. 그걸 폰 안에서 끝낸다:
+// 영수증 찍기(또는 사진 고르기, Play 서비스 문서 스캐너가 테두리를 잘라 반듯하게) → A4 왼쪽에 살짝 여백을 두고 배치 →
+// 처음 한 번 등록해 둔 서명(투명 배경)을 영수증 오른쪽 위(또는 아래)에 얹음 → PDF → 메일 앱(받는 사람·제목·첨부 채움).
+// 앱 안 로그인·메일 발송 권한은 쓰지 않는다(공유창으로 사용자의 메일 앱). 사진·서명은 휴대폰 안에만.
+
+/// A4 (PDF 포인트, 1pt = 1/72 inch)
+const kA4Width = 595.28;
+const kA4Height = 841.89;
+
+/// 영수증 배치: 왼쪽 여백 살짝(약 1cm), 위·아래·오른쪽 여백
+const kReceiptLeft = 28.0;
+const kReceiptTop = 40.0;
+const kReceiptBottom = 40.0;
+const kReceiptRight = 40.0;
+
+/// 영수증 최대 폭 (약 10.5cm — 실제 영수증(8cm)과 비슷한 크기로, 사진이 넓어도 너무 커지지 않게)
+const kReceiptMaxWidth = 300.0;
+
+/// 서명 크기·영수증과의 간격
+const kSignWidth = 150.0;
+const kSignMaxHeight = 60.0;
+const kSignGap = 6.0;
+
+/// 영수증·서명이 들어갈 자리 (A4 포인트 좌표). 서명은 영수증 오른쪽 끝에 맞춰 바로 위(또는 아래)에 —
+/// 지금 손으로 영수증 위쪽에 서명하던 자리와 같게, 영수증 글자를 가리지 않는다
+({Rect receipt, Rect sign}) receiptLayout({
+  required double imageWidth,
+  required double imageHeight,
+  required double signWidth,
+  required double signHeight,
+  required bool signTop,
+}) {
+  // 서명 크기: 폭 150, 너무 길쭉하면 높이 60 에 맞춤
+  final signAspect = signHeight <= 0 ? 3.0 : signWidth / signHeight;
+  var sw = kSignWidth;
+  var sh = sw / signAspect;
+  if (sh > kSignMaxHeight) {
+    sh = kSignMaxHeight;
+    sw = sh * signAspect;
+  }
+  final boxW = kA4Width - kReceiptLeft - kReceiptRight;
+  final maxW = boxW < kReceiptMaxWidth ? boxW : kReceiptMaxWidth;
+  final maxH = kA4Height - kReceiptTop - kReceiptBottom - sh - kSignGap;
+  final scale = [maxW / imageWidth, maxH / imageHeight].reduce((a, b) => a < b ? a : b);
+  final rw = imageWidth * scale;
+  final rh = imageHeight * scale;
+  final ry = signTop ? kReceiptTop + sh + kSignGap : kReceiptTop;
+  final receipt = Rect.fromLTWH(kReceiptLeft, ry, rw, rh);
+  // 서명 오른쪽 끝 = 영수증 오른쪽 끝 (영수증이 서명보다 좁으면 왼쪽 여백에서 시작)
+  final sx = (receipt.right - sw) < kReceiptLeft ? kReceiptLeft : receipt.right - sw;
+  final sy = signTop ? kReceiptTop : receipt.bottom + kSignGap;
+  return (receipt: receipt, sign: Rect.fromLTWH(sx, sy, sw, sh));
+}
+
+/// 영수증 PDF (A4 한 장)
+Future<Uint8List> buildReceiptPdf({
+  required Uint8List receipt,
+  required Size receiptSize,
+  required Uint8List sign,
+  required Size signSize,
+  required bool signTop,
+}) async {
+  final l = receiptLayout(
+    imageWidth: receiptSize.width,
+    imageHeight: receiptSize.height,
+    signWidth: signSize.width,
+    signHeight: signSize.height,
+    signTop: signTop,
+  );
+  pw.Widget place(Rect r, Uint8List bytes) => pw.Positioned(
+        left: r.left,
+        top: r.top,
+        child: pw.Image(pw.MemoryImage(bytes), width: r.width, height: r.height, fit: pw.BoxFit.fill),
+      );
+  final doc = pw.Document(title: '영수증');
+  doc.addPage(pw.Page(
+    pageFormat: PdfPageFormat.a4,
+    margin: pw.EdgeInsets.zero,
+    build: (_) => pw.SizedBox(
+      width: kA4Width,
+      height: kA4Height,
+      child: pw.Stack(children: [place(l.receipt, receipt), place(l.sign, sign)]),
+    ),
+  ));
+  return doc.save();
+}
+
+/// 메일 제목·파일 이름에 쓰는 날짜
+String receiptStamp(DateTime d, {String sep = '.'}) =>
+    '${d.year}$sep${d.month.toString().padLeft(2, '0')}$sep${d.day.toString().padLeft(2, '0')}';
+String receiptMailSubject(DateTime d) => '영수증 ${receiptStamp(d)}';
+
+/// 저장 값: 받는 메일·서명 위치. 서명 이미지는 앱 전용 폴더의 파일([kSignFile])
+class ReceiptStore {
+  final SharedPreferences prefs;
+  const ReceiptStore(this.prefs);
+  String get mail => prefs.getString('receipt_mail_v1') ?? '';
+  Future<void> setMail(String v) => prefs.setString('receipt_mail_v1', v.trim());
+  bool get signTop => prefs.getBool('receipt_sign_top_v1') ?? true;
+  Future<void> setSignTop(bool v) => prefs.setBool('receipt_sign_top_v1', v);
+}
+
+const kSignFile = 'signature.png';
+
+/// 메일 주소 모양인지 (대충)
+bool looksLikeMail(String s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s.trim());
+
+// ---------------- 서명 등록 ----------------
+
+/// 손가락으로 쓴 획 → 투명 배경 PNG. 글씨 둘레만 잘라 낸다(여백 조금). 획이 없으면 null
+Future<Uint8List?> signaturePng(List<List<Offset>> strokes, {double scale = 3, double strokeWidth = 3.2}) async {
+  final pts = [for (final s in strokes) ...s];
+  if (pts.isEmpty) return null;
+  var minX = pts.first.dx, maxX = minX, minY = pts.first.dy, maxY = minY;
+  for (final p in pts) {
+    if (p.dx < minX) minX = p.dx;
+    if (p.dx > maxX) maxX = p.dx;
+    if (p.dy < minY) minY = p.dy;
+    if (p.dy > maxY) maxY = p.dy;
+  }
+  final pad = strokeWidth * 2;
+  final origin = Offset(minX - pad, minY - pad);
+  final w = ((maxX - minX) + pad * 2) * scale;
+  final h = ((maxY - minY) + pad * 2) * scale;
+  final rec = ui.PictureRecorder();
+  final canvas = Canvas(rec);
+  canvas.scale(scale);
+  canvas.translate(-origin.dx, -origin.dy);
+  paintStrokes(canvas, strokes, strokeWidth: strokeWidth);
+  final img = await rec.endRecording().toImage(w.ceil().clamp(1, 4000), h.ceil().clamp(1, 4000));
+  final data = await img.toByteData(format: ui.ImageByteFormat.png);
+  return data?.buffer.asUint8List();
+}
+
+/// 검은 펜 느낌으로 획 그리기 (점 사이를 부드럽게)
+void paintStrokes(Canvas canvas, List<List<Offset>> strokes, {double strokeWidth = 3.2}) {
+  final paint = Paint()
+    ..color = const Color(0xFF111111)
+    ..strokeWidth = strokeWidth
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..style = PaintingStyle.stroke
+    ..isAntiAlias = true;
+  for (final s in strokes) {
+    if (s.isEmpty) continue;
+    if (s.length == 1) {
+      canvas.drawCircle(s.first, strokeWidth / 2, paint..style = PaintingStyle.fill);
+      paint.style = PaintingStyle.stroke;
+      continue;
+    }
+    final path = Path()..moveTo(s.first.dx, s.first.dy);
+    for (var i = 1; i < s.length - 1; i++) {
+      final mid = Offset((s[i].dx + s[i + 1].dx) / 2, (s[i].dy + s[i + 1].dy) / 2);
+      path.quadraticBezierTo(s[i].dx, s[i].dy, mid.dx, mid.dy);
+    }
+    path.lineTo(s.last.dx, s.last.dy);
+    canvas.drawPath(path, paint);
+  }
+}
+
+/// 서명 등록 화면: 흰 칸에 손가락으로 쓰고 [저장] → 투명 배경 PNG 를 돌려준다
+class SignatureScreen extends StatefulWidget {
+  const SignatureScreen({super.key});
+
+  @override
+  State<SignatureScreen> createState() => _SignatureScreenState();
+}
+
+class _SignatureScreenState extends State<SignatureScreen> {
+  final _strokes = <List<Offset>>[];
+  bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final png = await signaturePng(_strokes);
+    if (!mounted) return;
+    Navigator.of(context).pop(png);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('서명 등록')),
+        body: Padding(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context) - 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.'), style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 4),
+            Text(keepWords('한 번 저장하면 다음부터는 영수증에 자동으로 얹어요. 서명은 휴대폰 안에만 저장돼요.'),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF5F6368))),
+            const SizedBox(height: 12),
+            AspectRatio(
+              aspectRatio: 2,
+              child: Container(
+                key: const ValueKey('sign_pad'),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFDADCE0)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: GestureDetector(
+                    onPanStart: (d) => setState(() => _strokes.add([d.localPosition])),
+                    onPanUpdate: (d) => setState(() => _strokes.last.add(d.localPosition)),
+                    child: CustomPaint(painter: _PadPainter(_strokes), size: Size.infinite),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _strokes.isEmpty ? null : () => setState(_strokes.clear),
+                  child: const Text('다시 쓰기'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText),
+                  onPressed: _strokes.isEmpty || _saving ? null : _save,
+                  child: const Text('저장'),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      );
+}
+
+class _PadPainter extends CustomPainter {
+  final List<List<Offset>> strokes;
+  _PadPainter(this.strokes);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 글씨 쓰는 줄 (안내선, 저장 이미지엔 안 들어감)
+    final y = size.height * 0.72;
+    canvas.drawLine(Offset(size.width * 0.08, y), Offset(size.width * 0.92, y),
+        Paint()..color = const Color(0xFFE8EAED)..strokeWidth = 1);
+    paintStrokes(canvas, strokes);
+  }
+
+  @override
+  bool shouldRepaint(_PadPainter old) => true;
+}
+
+// ---------------- 영수증 서명 보내기 화면 ----------------
+
+/// 이미지 파일 크기 (가로·세로 픽셀)
+Future<Size> imageSizeOf(Uint8List bytes) async {
+  final img = await decodeImageFromList(bytes);
+  return Size(img.width.toDouble(), img.height.toDouble());
+}
+
+class ReceiptScreen extends StatefulWidget {
+  final ReceiptStore store;
+
+  /// 테스트에서 바꿔 끼우는 것들 (기본은 네이티브)
+  final Future<String?> Function() scan;
+  final Future<String?> Function() filesDir;
+  final Future<String?> Function() cacheDir;
+  final Future<bool> Function({required String path, required String to, required String subject}) sendMail;
+  final DateTime Function() now;
+
+  const ReceiptScreen({
+    super.key,
+    required this.store,
+    this.scan = Native.scanReceipt,
+    this.filesDir = Native.filesDir,
+    this.cacheDir = Native.cacheDir,
+    this.sendMail = Native.sendReceiptMail,
+    this.now = DateTime.now,
+  });
+
+  @override
+  State<ReceiptScreen> createState() => _ReceiptScreenState();
+}
+
+class _ReceiptScreenState extends State<ReceiptScreen> {
+  File? _signFile;
+  Uint8List? _sign;
+  Size? _signSize;
+  Uint8List? _receipt;
+  Size? _receiptSize;
+  late bool _signTop = widget.store.signTop;
+  bool _loading = true;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSign();
+  }
+
+  Future<void> _loadSign() async {
+    final dir = await widget.filesDir();
+    if (dir != null) {
+      final f = File('$dir/$kSignFile');
+      _signFile = f;
+      if (await f.exists()) {
+        final b = await f.readAsBytes();
+        _sign = b;
+        _signSize = await imageSizeOf(b);
+      }
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  void _toast(String s) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(appSnackBar(content: Text(s)));
+
+  Future<void> _registerSign() async {
+    final png = await Navigator.of(context).push<Uint8List?>(MaterialPageRoute(builder: (_) => const SignatureScreen()));
+    if (png == null || _signFile == null) return;
+    await _signFile!.writeAsBytes(png, flush: true);
+    final size = await imageSizeOf(png);
+    if (!mounted) return;
+    setState(() {
+      _sign = png;
+      _signSize = size;
+    });
+    _toast('서명을 저장했어요');
+  }
+
+  Future<void> _scan() async {
+    String? path;
+    try {
+      path = await widget.scan();
+    } catch (_) {
+      if (mounted) _toast('이 휴대폰에서는 영수증 스캔을 쓸 수 없어요');
+      return;
+    }
+    if (path == null) return; // 취소
+    final b = await File(path).readAsBytes();
+    final size = await imageSizeOf(b);
+    if (!mounted) return;
+    setState(() {
+      _receipt = b;
+      _receiptSize = size;
+    });
+  }
+
+  Future<String?> _askMail() async {
+    final ctl = TextEditingController(text: widget.store.mail);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('받는 메일 주소'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(keepWords('영수증을 보낼 회사 메일 주소를 넣어 주세요. 다음부터는 자동으로 채워요.'),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF5F6368))),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('receipt_mail_field'),
+            controller: ctl,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(hintText: 'name@company.com'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(ctl.text.trim()), child: const Text('저장')),
+        ],
+      ),
+    );
+    if (v == null) return null;
+    if (!looksLikeMail(v)) {
+      if (mounted) _toast('메일 주소 모양이 아니에요');
+      return null;
+    }
+    await widget.store.setMail(v);
+    if (mounted) setState(() {});
+    return v;
+  }
+
+  Future<void> _send() async {
+    final receipt = _receipt, sign = _sign;
+    if (receipt == null || sign == null) return;
+    var to = widget.store.mail;
+    if (!looksLikeMail(to)) {
+      final v = await _askMail();
+      if (v == null) return;
+      to = v;
+    }
+    setState(() => _busy = true);
+    try {
+      final pdf = await buildReceiptPdf(
+        receipt: receipt,
+        receiptSize: _receiptSize!,
+        sign: sign,
+        signSize: _signSize!,
+        signTop: _signTop,
+      );
+      final cache = await widget.cacheDir();
+      if (cache == null) throw StateError('no cache');
+      final dir = Directory('$cache/receipts');
+      await dir.create(recursive: true);
+      final now = widget.now();
+      final file = File('${dir.path}/영수증_${receiptStamp(now, sep: '')}_${now.millisecondsSinceEpoch % 100000}.pdf');
+      await file.writeAsBytes(pdf, flush: true);
+      final ok = await widget.sendMail(path: file.path, to: to, subject: receiptMailSubject(now));
+      if (!ok && mounted) _toast('메일 앱을 열 수 없어요');
+    } catch (_) {
+      if (mounted) _toast('PDF 를 만들지 못했어요');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget body;
+    if (_loading) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (_sign == null) {
+      body = _intro();
+    } else {
+      body = _main();
+    }
+    return Scaffold(appBar: AppBar(title: const Text('영수증 서명 보내기')), body: body);
+  }
+
+  Widget _intro() => ListView(
+        padding: EdgeInsets.fromLTRB(24, 32, 24, listBottomPad(context)),
+        children: [
+          const Icon(Icons.draw_outlined, size: 48, color: Color(0xFF1F3A68)),
+          const SizedBox(height: 16),
+          const Text('처음 한 번 서명을 등록해 주세요', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text(
+            keepWords('영수증을 찍으면 등록한 서명을 얹어 A4 PDF 로 만들고, 메일 앱으로 바로 보낼 수 있어요.'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF5F6368)),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            key: const ValueKey('receipt_register_sign'),
+            style: FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText, minimumSize: const Size.fromHeight(48)),
+            onPressed: _registerSign,
+            child: const Text('서명 등록'),
+          ),
+        ],
+      );
+
+  Widget _main() {
+    final mail = widget.store.mail;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context)),
+      children: [
+        // 미리보기는 화면 높이 45% 까지 — 버튼이 한 화면에 보이게
+        Center(
+          child: SizedBox(height: MediaQuery.sizeOf(context).height * 0.45, child: _preview()),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: SegmentedButton<bool>(
+            key: const ValueKey('receipt_sign_pos'),
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: true, label: Text('서명 위')),
+              ButtonSegment(value: false, label: Text('서명 아래')),
+            ],
+            selected: {_signTop},
+            onSelectionChanged: (v) {
+              setState(() => _signTop = v.first);
+              widget.store.setSignTop(v.first);
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          key: const ValueKey('receipt_scan'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: _busy ? null : _scan,
+          icon: const Icon(Icons.document_scanner_outlined),
+          label: Text(_receipt == null ? '영수증 찍기 · 사진 고르기' : '다시 찍기'),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const ValueKey('receipt_send'),
+          style: FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText, minimumSize: const Size.fromHeight(48)),
+          onPressed: _receipt == null || _busy ? null : _send,
+          icon: _busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.mail_outline),
+          label: const Text('메일로 보내기'),
+        ),
+        const SizedBox(height: 16),
+        Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          TextButton(
+            key: const ValueKey('receipt_mail'),
+            onPressed: _askMail,
+            child: Text(mail.isEmpty ? '받는 메일 넣기' : '받는 메일: $mail', style: const TextStyle(fontSize: 13)),
+          ),
+          const Text('·', style: TextStyle(color: Color(0xFF9AA0A6))),
+          TextButton(
+            key: const ValueKey('receipt_resign'),
+            onPressed: _registerSign,
+            child: const Text('서명 다시 등록', style: TextStyle(fontSize: 13)),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  /// A4 미리보기 (PDF 와 같은 배치)
+  Widget _preview() => AspectRatio(
+        aspectRatio: kA4Width / kA4Height,
+        child: Container(
+          key: const ValueKey('receipt_preview'),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: const Color(0xFFDADCE0)),
+            boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))],
+          ),
+          child: LayoutBuilder(builder: (_, c) {
+            final receipt = _receipt;
+            if (receipt == null) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(keepWords('영수증을 찍거나 사진을 고르면\n여기에 서명과 함께 보여요'),
+                      textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF9AA0A6))),
+                ),
+              );
+            }
+            final k = c.maxWidth / kA4Width;
+            final l = receiptLayout(
+              imageWidth: _receiptSize!.width,
+              imageHeight: _receiptSize!.height,
+              signWidth: _signSize!.width,
+              signHeight: _signSize!.height,
+              signTop: _signTop,
+            );
+            Widget at(Rect r, Widget child) =>
+                Positioned(left: r.left * k, top: r.top * k, width: r.width * k, height: r.height * k, child: child);
+            return Stack(children: [
+              at(l.receipt, Image.memory(receipt, fit: BoxFit.fill)),
+              at(l.sign, Image.memory(_sign!, fit: BoxFit.fill)),
+            ]);
+          }),
+        ),
+      );
+}
