@@ -34,6 +34,17 @@ void main() {
       expect(out.sign.bottom, closeTo(kA4Height, 0.01));
     });
 
+    test('서명 배율 (2.2.6): 크기만 바뀌고 영수증은 그대로, 기본 자리는 영수증 바로 위', () {
+      final base = receiptLayout(imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100);
+      final big = receiptLayout(imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100, signScale: 1.5);
+      expect(big.receipt, base.receipt);
+      expect(big.sign.width, closeTo(base.sign.width * 1.5, 0.01));
+      expect(big.sign.bottom, closeTo(base.receipt.top - kSignGap, 0.01));
+      expect(big.sign.top, greaterThanOrEqualTo(0));
+      final tiny = receiptLayout(imageWidth: 600, imageHeight: 1500, signWidth: 300, signHeight: 100, signScale: 0.1);
+      expect(tiny.sign.width, closeTo(base.sign.width * kSignScaleMin, 0.01));
+    });
+
     test('서명 크기: 폭 150, 길쭉하면 높이 60 에 맞춤', () {
       final wide = receiptLayout(imageWidth: 600, imageHeight: 900, signWidth: 600, signHeight: 100);
       expect(wide.sign.width, closeTo(kSignWidth, 0.01));
@@ -70,6 +81,9 @@ void main() {
     await s.setSignOffset(const Offset(-10, 20));
     expect(s.mail, 'x@y.kr');
     expect(s.signOffset, const Offset(-10, 20));
+    expect(s.signScale, 1);
+    await s.setSignScale(1.4);
+    expect(s.signScale, 1.4);
   });
 
   group('화면', () {
@@ -158,6 +172,15 @@ void main() {
       expect(store.signOffset, isNotNull);
       expect(store.signOffset!.dy, greaterThan(0));
 
+      // [+] 로 서명 크게 → 크기 저장, 가운데는 그대로
+      final c0 = t.getRect(find.byKey(const ValueKey('receipt_sign')));
+      await t.tap(find.byKey(const ValueKey('sign_bigger')));
+      await t.pump();
+      final c1 = t.getRect(find.byKey(const ValueKey('receipt_sign')));
+      expect(c1.width, greaterThan(c0.width));
+      expect((c1.center - c0.center).distance, lessThan(1.5));
+      expect(store.signScale, closeTo(1.1, 0.001));
+
       await t.tap(find.byKey(const ValueKey('receipt_send')));
       await settle(t);
       await settle(t);
@@ -173,6 +196,9 @@ void main() {
       final pad = t.getSize(find.byKey(const ValueKey('sign_pad')));
       expect(pad.width, closeTo(pad.height, 1));
       expect(find.text('(예: 한★공 홍길동)'), findsOneWidget);
+      // 예시는 안내 문장 바로 아래, 흰 칸보다 위 (2.2.6)
+      final ex = t.getRect(find.byKey(const ValueKey('sign_example')));
+      expect(ex.bottom, lessThan(t.getRect(find.byKey(const ValueKey('sign_pad'))).top));
       expect(find.text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.')), findsOneWidget);
     });
   });

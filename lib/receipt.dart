@@ -35,6 +35,10 @@ const kReceiptMaxWidth = 300.0;
 /// 서명 크기·영수증과의 간격
 const kSignWidth = 150.0;
 const kSignMaxHeight = 60.0;
+
+/// 서명 크기 배율 범위 (2.2.6, 미리보기 아래 [−] 슬라이더 [+])
+const kSignScaleMin = 0.5;
+const kSignScaleMax = 2.0;
 const kSignGap = 6.0;
 
 /// 영수증·서명이 들어갈 자리 (A4 포인트 좌표). 영수증 위에 서명 한 줄 자리를 비워 두고,
@@ -46,6 +50,7 @@ const kSignGap = 6.0;
   required double signWidth,
   required double signHeight,
   Offset? signOffset,
+  double signScale = 1,
 }) {
   // 서명 크기: 폭 150, 너무 길쭉하면 높이 60 에 맞춤
   final signAspect = signHeight <= 0 ? 3.0 : signWidth / signHeight;
@@ -61,10 +66,14 @@ const kSignGap = 6.0;
   final scale = [maxW / imageWidth, maxH / imageHeight].reduce((a, b) => a < b ? a : b);
   final rw = imageWidth * scale;
   final rh = imageHeight * scale;
+  // 영수증 위 서명 자리는 기본 크기(배율 1)로 비워 둔다 — 크기를 바꿔도 영수증은 안 움직임
   final receipt = Rect.fromLTWH(kReceiptLeft, kReceiptTop + sh + kSignGap, rw, rh);
-  // 기본: 서명 오른쪽 끝 = 영수증 오른쪽 끝 (영수증이 서명보다 좁으면 왼쪽 여백에서 시작)
+  final k = signScale.clamp(kSignScaleMin, kSignScaleMax);
+  sw *= k;
+  sh *= k;
+  // 기본: 서명 오른쪽 끝 = 영수증 오른쪽 끝, 아래 끝 = 영수증 바로 위 (영수증이 서명보다 좁으면 왼쪽 여백에서 시작)
   var sx = (receipt.right - sw) < kReceiptLeft ? kReceiptLeft : receipt.right - sw;
-  var sy = kReceiptTop;
+  var sy = receipt.top - kSignGap - sh;
   if (signOffset != null) {
     sx = receipt.right + signOffset.dx;
     sy = receipt.top + signOffset.dy;
@@ -84,6 +93,7 @@ Future<Uint8List> buildReceiptPdf({
   required Uint8List sign,
   required Size signSize,
   Offset? signOffset,
+  double signScale = 1,
 }) async {
   final l = receiptLayout(
     imageWidth: receiptSize.width,
@@ -91,6 +101,7 @@ Future<Uint8List> buildReceiptPdf({
     signWidth: signSize.width,
     signHeight: signSize.height,
     signOffset: signOffset,
+    signScale: signScale,
   );
   pw.Widget place(Rect r, Uint8List bytes) => pw.Positioned(
         left: r.left,
@@ -132,6 +143,10 @@ class ReceiptStore {
     await prefs.setDouble('receipt_sign_dx_v1', v.dx);
     await prefs.setDouble('receipt_sign_dy_v1', v.dy);
   }
+
+  /// 서명 크기 배율 (2.2.6, 기본 1)
+  double get signScale => (prefs.getDouble('receipt_sign_scale_v1') ?? 1).clamp(kSignScaleMin, kSignScaleMax);
+  Future<void> setSignScale(double v) => prefs.setDouble('receipt_sign_scale_v1', v);
 }
 
 /// 스캐너를 못 열 때 안내 (2.2.2: 이유 한 줄을 같이 보여 원인을 찾게)
@@ -228,7 +243,10 @@ class _SignatureScreenState extends State<SignatureScreen> {
         body: Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context) - 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.'), style: const TextStyle(fontSize: 14)),
+            Text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.'), style: const TextStyle(fontSize: 17)),
+            const SizedBox(height: 4),
+            const Text('(예: 한★공 홍길동)',
+                key: ValueKey('sign_example'), style: TextStyle(fontSize: 15, color: Color(0xFF5F6368))),
             const SizedBox(height: 12),
             // 정사각형으로 넓게 (2.2.5). 화면이 낮으면 남는 높이만큼
             Flexible(
@@ -252,9 +270,6 @@ class _SignatureScreenState extends State<SignatureScreen> {
               ),
             ),
             )),
-            const SizedBox(height: 8),
-            const Text('(예: 한★공 홍길동)',
-                key: ValueKey('sign_example'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Color(0xFF5F6368))),
             const SizedBox(height: 16),
             Row(children: [
               Expanded(
@@ -333,6 +348,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   Uint8List? _receipt;
   Size? _receiptSize;
   late Offset? _signOffset = widget.store.signOffset;
+  late double _signScale = widget.store.signScale;
   bool _loading = true;
   bool _busy = false;
 
@@ -449,6 +465,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         sign: sign,
         signSize: _signSize!,
         signOffset: _signOffset,
+        signScale: _signScale,
       );
       final cache = await widget.cacheDir();
       if (cache == null) throw StateError('no cache');
@@ -468,17 +485,37 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   /// 서명을 끄는 중 (미리보기 화면 픽셀 → A4 포인트로 바꿔서 옮김)
   /// (화면을 다시 그리기 전에 움직임이 여러 번 와도 빠짐없게, 늘 지금 상태에서 계산)
-  void _dragSign(Offset deltaPt) {
-    ({Rect receipt, Rect sign}) at(Offset? o) => receiptLayout(
+  ({Rect receipt, Rect sign}) _layoutAt(Offset? o, {double? scale}) => receiptLayout(
           imageWidth: _receiptSize!.width,
           imageHeight: _receiptSize!.height,
           signWidth: _signSize!.width,
           signHeight: _signSize!.height,
           signOffset: o,
+          signScale: scale ?? _signScale,
         );
-    final now = at(_signOffset);
-    final moved = at(signOffsetOf(now.receipt, now.sign.shift(deltaPt)));
+
+  void _dragSign(Offset deltaPt) {
+    final now = _layoutAt(_signOffset);
+    final moved = _layoutAt(signOffsetOf(now.receipt, now.sign.shift(deltaPt)));
     setState(() => _signOffset = signOffsetOf(moved.receipt, moved.sign));
+  }
+
+  /// 서명 크기 바꾸기 (2.2.6): 서명 가운데를 그대로 두고 키우고 줄인다. [save] 면 저장
+  void _setSignScale(double v, {bool save = false}) {
+    v = v.clamp(kSignScaleMin, kSignScaleMax);
+    final now = _layoutAt(_signOffset);
+    final c = now.sign.center;
+    final size = _layoutAt(null, scale: v).sign.size;
+    final want = Rect.fromCenter(center: c, width: size.width, height: size.height);
+    final moved = _layoutAt(signOffsetOf(now.receipt, want), scale: v);
+    setState(() {
+      _signScale = v;
+      _signOffset = signOffsetOf(moved.receipt, moved.sign);
+    });
+    if (save) {
+      widget.store.setSignScale(v);
+      widget.store.setSignOffset(_signOffset!);
+    }
   }
 
   @override
@@ -513,6 +550,34 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
             textAlign: TextAlign.center,
             style: hintStyle,
           ),
+        // 서명 크기 (2.2.6): 서명을 두 손가락으로 벌리기는 손가락이 크면 불편해서 아래 슬라이더·[−][+]로
+        if (hasReceipt && hasSign)
+          Row(key: const ValueKey('sign_scale'), children: [
+            const Text('서명 크기', style: TextStyle(fontSize: 13, color: Color(0xFF5F6B7A))),
+            IconButton(
+              key: const ValueKey('sign_smaller'),
+              tooltip: '서명 작게',
+              onPressed: _signScale <= kSignScaleMin ? null : () => _setSignScale(_signScale - 0.1, save: true),
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            Expanded(
+              child: Slider(
+                key: const ValueKey('sign_scale_slider'),
+                value: _signScale,
+                min: kSignScaleMin,
+                max: kSignScaleMax,
+                activeColor: kGold,
+                onChanged: (v) => _setSignScale(v),
+                onChangeEnd: (v) => _setSignScale(v, save: true),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('sign_bigger'),
+              tooltip: '서명 크게',
+              onPressed: _signScale >= kSignScaleMax ? null : () => _setSignScale(_signScale + 0.1, save: true),
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ]),
         const SizedBox(height: 12),
         if (!hasReceipt)
           FilledButton.icon(
@@ -607,6 +672,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               signWidth: signSize.width,
               signHeight: signSize.height,
               signOffset: _signOffset,
+              signScale: _signScale,
             );
             Widget at(Rect r, Widget child) =>
                 Positioned(left: r.left * k, top: r.top * k, width: r.width * k, height: r.height * k, child: child);
