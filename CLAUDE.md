@@ -139,6 +139,7 @@ NH기업카드 승인 문자를 읽어 건별로 차량비/운영비를 분류�
   - 미분류 기간 기준 `Expense.pendingFrom` = `pendingSince ?? dateTime`. 지난 문자 불러오기·붙여넣기·공유로 넣은 때·무시에서 되살린 때 `pendingSince` = 그 시각, 실시간 문자·예전 데이터는 승인 일시
   - 스위치: 메뉴 > 결제내역 펼침 맨 아래 '미분류 알림 받기'(`remind_unclassified_v1`, 기본 ON). 첫 실행 뒤 한 번 권한을 묻고(`notif_asked_v1`), 거부·휴대폰 설정에서 끄면 OFF + 안내 한 줄과 [설정 열기]
   - 탭: 인텐트 extra `open_target` → `takeOpenTarget`/`openTarget` → `_openTarget`(떠 있던 화면 닫고 미분류 내역)
+  - R8 (2.2.4): ML Kit 문서 스캐너도 keep 규칙 필수(`-keep class com.google.mlkit.** { *; }`·`com.google.firebase.components.**`·ComponentRegistrar 구현체). 없으면 R8 이 `CommonComponentRegistrar` 를 빈 클래스로 만들어 스캐너를 열 때 NullPointerException(Objects.requireNonNull). 디버그·위젯 테스트로는 안 잡히고 릴리스에서만 난다 — 확인은 릴리스 dex 를 dexdump 로 봐서 그 클래스에 `<init>` 이 있는지
   - R8: `proguard-rules.pro` 의 `-keep class * extends androidx.room.RoomDatabase { <init>(); }` 필수. room-runtime 규칙에는 생성자가 없어 R8 전체 모드에서 지워지고, 빠지면 모든 판이 시작하자마자 죽는다 (REQ-46)
   - 매니페스트: `POST_NOTIFICATIONS` 추가. WorkManager 의 `RECEIVE_BOOT_COMPLETED`·`WAKE_LOCK` 은 그대로, `FOREGROUND_SERVICE`·`SystemForegroundService` 는 `tools:node="remove"` 로 뺌 (CI 검사)
 - `lib/native.dart` — `card_expense/native` MethodChannel 래퍼
