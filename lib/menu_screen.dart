@@ -284,7 +284,7 @@ class _MenuScreenState extends State<MenuScreen> {
           item(
             Icons.science_outlined,
             '실험실',
-            kShowRuralQuiz ? '안전 OX Quiz · 법령 Quiz 4종 · 영수증 서명' : '안전 OX Quiz · 영수증 서명',
+            kShowRuralQuiz ? '안전 OX Quiz · 법령 Quiz 4종 · 결제 영수증' : '안전 OX Quiz · 결제 영수증',
             openThen(w.onLab),
           ),
           line,

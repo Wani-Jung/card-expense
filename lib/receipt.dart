@@ -12,7 +12,7 @@ import 'native.dart';
 import 'notice_dialog.dart';
 import 'snack.dart';
 
-// ---------------- 실험실 > 영수증 서명 보내기 (2.2.0) ----------------
+// ---------------- 실험실 > 결제 영수증 보내기 (2.2.0, 2.2.1 순서 바꿈) ----------------
 // 예전엔 영수증에 서명을 손으로 쓰고 사무실 복합기로 스캔해 업무 PC 로 받았다. 그걸 폰 안에서 끝낸다:
 // 영수증 찍기(또는 사진 고르기, Play 서비스 문서 스캐너가 테두리를 잘라 반듯하게) → A4 왼쪽에 살짝 여백을 두고 배치 →
 // 처음 한 번 등록해 둔 서명(투명 배경)을 영수증 오른쪽 위(또는 아래)에 얹음 → PDF → 메일 앱(받는 사람·제목·첨부 채움).
@@ -114,6 +114,9 @@ class ReceiptStore {
   bool get signTop => prefs.getBool('receipt_sign_top_v1') ?? true;
   Future<void> setSignTop(bool v) => prefs.setBool('receipt_sign_top_v1', v);
 }
+
+/// 화면 이름 (실험실 항목·앱바)
+const kReceiptTitle = '결제 영수증 보내기';
 
 const kSignFile = 'signature.png';
 
@@ -261,7 +264,7 @@ class _PadPainter extends CustomPainter {
   bool shouldRepaint(_PadPainter old) => true;
 }
 
-// ---------------- 영수증 서명 보내기 화면 ----------------
+// ---------------- 결제 영수증 보내기 화면 ----------------
 
 /// 이미지 파일 크기 (가로·세로 픽셀)
 Future<Size> imageSizeOf(Uint8List bytes) async {
@@ -426,43 +429,29 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final Widget body;
-    if (_loading) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (_sign == null) {
-      body = _intro();
-    } else {
-      body = _main();
-    }
-    return Scaffold(appBar: AppBar(title: const Text('영수증 서명 보내기')), body: body);
+  void _setSignTop(bool v) {
+    if (v == _signTop) return;
+    setState(() => _signTop = v);
+    widget.store.setSignTop(v);
   }
 
-  Widget _intro() => ListView(
-        padding: EdgeInsets.fromLTRB(24, 32, 24, listBottomPad(context)),
-        children: [
-          const Icon(Icons.draw_outlined, size: 48, color: Color(0xFF1F3A68)),
-          const SizedBox(height: 16),
-          const Text('처음 한 번 서명을 등록해 주세요', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text(
-            keepWords('영수증을 찍으면 등록한 서명을 얹어 A4 PDF 로 만들고, 메일 앱으로 바로 보낼 수 있어요.'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF5F6368)),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            key: const ValueKey('receipt_register_sign'),
-            style: FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText, minimumSize: const Size.fromHeight(48)),
-            onPressed: _registerSign,
-            child: const Text('서명 등록'),
-          ),
-        ],
-      );
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text(kReceiptTitle)),
+      body: _loading ? const Center(child: CircularProgressIndicator()) : _main(),
+    );
+  }
 
+  /// 순서 (2.2.1): ① 영수증 찍기(서명 없어도 먼저) → ② 서명 없으면 등록 / 있으면 미리보기를 눌러 위·아래 → ③ 메일
   Widget _main() {
     final mail = widget.store.mail;
+    final hasReceipt = _receipt != null;
+    final hasSign = _sign != null;
+    final gold = FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText, minimumSize: const Size.fromHeight(48));
+    final outline = OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48));
+    const hintStyle = TextStyle(fontSize: 12.5, color: Color(0xFF5F6B7A));
+    final scanLabel = hasReceipt ? '다시 찍기' : '영수증 찍기 · 사진 고르기';
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context)),
       children: [
@@ -470,40 +459,51 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         Center(
           child: SizedBox(height: MediaQuery.sizeOf(context).height * 0.45, child: _preview()),
         ),
-        const SizedBox(height: 12),
-        Center(
-          child: SegmentedButton<bool>(
-            key: const ValueKey('receipt_sign_pos'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: true, label: Text('서명 위')),
-              ButtonSegment(value: false, label: Text('서명 아래')),
-            ],
-            selected: {_signTop},
-            onSelectionChanged: (v) {
-              setState(() => _signTop = v.first);
-              widget.store.setSignTop(v.first);
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const ValueKey('receipt_scan'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          onPressed: _busy ? null : _scan,
-          icon: const Icon(Icons.document_scanner_outlined),
-          label: Text(_receipt == null ? '영수증 찍기 · 사진 고르기' : '다시 찍기'),
-        ),
         const SizedBox(height: 8),
-        FilledButton.icon(
-          key: const ValueKey('receipt_send'),
-          style: FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText, minimumSize: const Size.fromHeight(48)),
-          onPressed: _receipt == null || _busy ? null : _send,
-          icon: _busy
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.mail_outline),
-          label: const Text('메일로 보내기'),
-        ),
+        if (hasReceipt)
+          Text(
+            keepWords(hasSign ? '영수증 위쪽·아래쪽을 눌러 서명 자리를 바꿀 수 있어요' : '서명을 한 번 등록해 두면 다음부터는 바로 얹어요'),
+            key: const ValueKey('receipt_hint'),
+            textAlign: TextAlign.center,
+            style: hintStyle,
+          ),
+        const SizedBox(height: 12),
+        if (!hasReceipt)
+          FilledButton.icon(
+            key: const ValueKey('receipt_scan'),
+            style: gold,
+            onPressed: _busy ? null : _scan,
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: Text(scanLabel),
+          )
+        else ...[
+          if (hasSign)
+            FilledButton.icon(
+              key: const ValueKey('receipt_send'),
+              style: gold,
+              onPressed: _busy ? null : _send,
+              icon: _busy
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.mail_outline),
+              label: const Text('메일로 보내기'),
+            )
+          else
+            FilledButton.icon(
+              key: const ValueKey('receipt_register_sign'),
+              style: gold,
+              onPressed: _registerSign,
+              icon: const Icon(Icons.draw_outlined),
+              label: const Text('서명 등록하기'),
+            ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('receipt_scan'),
+            style: outline,
+            onPressed: _busy ? null : _scan,
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: Text(scanLabel),
+          ),
+        ],
         const SizedBox(height: 16),
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
           TextButton(
@@ -511,18 +511,20 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
             onPressed: _askMail,
             child: Text(mail.isEmpty ? '받는 메일 넣기' : '받는 메일: $mail', style: const TextStyle(fontSize: 13)),
           ),
-          const Text('·', style: TextStyle(color: Color(0xFF9AA0A6))),
-          TextButton(
-            key: const ValueKey('receipt_resign'),
-            onPressed: _registerSign,
-            child: const Text('서명 다시 등록', style: TextStyle(fontSize: 13)),
-          ),
+          if (hasSign) ...[
+            const Text('·', style: TextStyle(color: Color(0xFF9AA0A6))),
+            TextButton(
+              key: const ValueKey('receipt_resign'),
+              onPressed: _registerSign,
+              child: const Text('서명 다시 등록', style: TextStyle(fontSize: 13)),
+            ),
+          ],
         ]),
       ],
     );
   }
 
-  /// A4 미리보기 (PDF 와 같은 배치)
+  /// A4 미리보기 (PDF 와 같은 배치). 영수증이 있으면 위쪽 절반을 누르면 서명 위, 아래쪽 절반은 서명 아래
   Widget _preview() => AspectRatio(
         aspectRatio: kA4Width / kA4Height,
         child: Container(
@@ -535,28 +537,58 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           child: LayoutBuilder(builder: (_, c) {
             final receipt = _receipt;
             if (receipt == null) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(keepWords('영수증을 찍거나 사진을 고르면\n여기에 서명과 함께 보여요'),
-                      textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF9AA0A6))),
+              return InkWell(
+                onTap: _busy ? null : _scan,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.receipt_long_outlined, size: 40, color: Color(0xFFBDC1C6)),
+                      const SizedBox(height: 8),
+                      Text(keepWords('영수증을 찍거나 사진을 고르면\n여기에 A4 로 보여요'),
+                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF9AA0A6))),
+                    ]),
+                  ),
                 ),
               );
             }
             final k = c.maxWidth / kA4Width;
+            final sign = _sign;
+            final signSize = _signSize ?? const Size(300, 100); // 등록 전엔 자리만
             final l = receiptLayout(
               imageWidth: _receiptSize!.width,
               imageHeight: _receiptSize!.height,
-              signWidth: _signSize!.width,
-              signHeight: _signSize!.height,
+              signWidth: signSize.width,
+              signHeight: signSize.height,
               signTop: _signTop,
             );
             Widget at(Rect r, Widget child) =>
                 Positioned(left: r.left * k, top: r.top * k, width: r.width * k, height: r.height * k, child: child);
-            return Stack(children: [
-              at(l.receipt, Image.memory(receipt, fit: BoxFit.fill)),
-              at(l.sign, Image.memory(_sign!, fit: BoxFit.fill)),
-            ]);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: sign == null ? null : (d) => _setSignTop(d.localPosition.dy < c.maxHeight / 2),
+              child: Stack(children: [
+                at(l.receipt, Image.memory(receipt, fit: BoxFit.fill)),
+                at(
+                  l.sign,
+                  sign != null
+                      ? Image.memory(sign, fit: BoxFit.fill)
+                      : Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xFFBDC1C6)),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          alignment: Alignment.center,
+                          child: const FittedBox(
+                            child: Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Text('서명 자리', style: TextStyle(color: Color(0xFF9AA0A6))),
+                            ),
+                          ),
+                        ),
+                ),
+              ]),
+            );
           }),
         ),
       );

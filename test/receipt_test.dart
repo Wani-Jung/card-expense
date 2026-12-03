@@ -76,15 +76,31 @@ void main() {
       }
     }
 
-    testWidgets('서명이 없으면 처음 등록 안내', (t) async {
+    testWidgets('서명이 없어도 영수증 찍기가 먼저, 찍은 뒤에 서명 등록', (t) async {
+      final bytes = await png(t);
+      final shot = File('${tmp.path}/scan.png')..writeAsBytesSync(bytes);
       SharedPreferences.setMockInitialValues({});
       final store = ReceiptStore(await SharedPreferences.getInstance());
       await t.pumpWidget(MaterialApp(
-        home: ReceiptScreen(store: store, filesDir: () async => tmp.path, cacheDir: () async => tmp.path),
+        home: ReceiptScreen(
+          store: store,
+          filesDir: () async => tmp.path,
+          cacheDir: () async => tmp.path,
+          scan: () async => shot.path,
+        ),
       ));
       await settle(t);
+      expect(find.text(kReceiptTitle), findsOneWidget);
+      expect(find.text('영수증 찍기 · 사진 고르기'), findsOneWidget);
+      expect(find.byKey(const ValueKey('receipt_register_sign')), findsNothing);
+      expect(find.byKey(const ValueKey('receipt_send')), findsNothing);
+
+      await t.tap(find.byKey(const ValueKey('receipt_scan')));
+      await settle(t);
+      expect(find.text('서명 자리'), findsOneWidget);
       expect(find.byKey(const ValueKey('receipt_register_sign')), findsOneWidget);
       expect(find.byKey(const ValueKey('receipt_send')), findsNothing);
+      expect(find.text('다시 찍기'), findsOneWidget);
     });
 
     testWidgets('서명 있음 → 찍기 → 메일 앱으로 PDF', (t) async {
@@ -110,12 +126,21 @@ void main() {
         ),
       ));
       await settle(t);
-      expect(find.byKey(const ValueKey('receipt_register_sign')), findsNothing);
-      expect(find.byKey(const ValueKey('receipt_sign_pos')), findsOneWidget);
+      expect(find.byKey(const ValueKey('receipt_send')), findsNothing);
 
       await t.tap(find.byKey(const ValueKey('receipt_scan')));
       await settle(t);
-      expect(find.byKey(const ValueKey('receipt_preview')), findsOneWidget);
+      expect(find.byKey(const ValueKey('receipt_register_sign')), findsNothing);
+      expect(find.text('서명 자리'), findsNothing);
+
+      // 미리보기 아래쪽을 누르면 서명 아래, 위쪽을 누르면 다시 위
+      final box = t.getRect(find.byKey(const ValueKey('receipt_preview')));
+      await t.tapAt(Offset(box.center.dx, box.bottom - 10));
+      await t.pump();
+      expect(store.signTop, isFalse);
+      await t.tapAt(Offset(box.center.dx, box.top + 10));
+      await t.pump();
+      expect(store.signTop, isTrue);
 
       await t.tap(find.byKey(const ValueKey('receipt_send')));
       await settle(t);
