@@ -38,3 +38,4 @@
 - 2.2.4(12/4): 1022 폰에서 'NullPointerException @Objects.java:504' → 원인 = R8 이 ML Kit CommonComponentRegistrar 를 빈 클래스로(dexdump 확인) → proguard keep 규칙. 다음: CI AAB dex 확인 → 1032 내부 테스트 → 폰 확인
 - 2.2.4 1032 내부 테스트 출시(12/4, AAB dex 에서 CommonComponentRegistrar 생성자 확인). 다음: 폰에서 스캐너·서명·미리보기 터치·회사 메일 PDF
 - 2.2.5(12/4): 1032 폰 확인(스캐너·서명·미리보기 OK, 메일은 '작업을 수행할 수 있는 앱이 없습니다') → 실험실 '업무 Quiz' 묶음(출처·고지 그 안), 서명 끌어 옮기기, 서명 칸 정사각형 + '(예: 한★공 홍길동)', 메일 앱 queries + 직접 지정. 다음: 1042 내부 테스트 → 폰 확인(회사 메일 PDF 는 회사 PC)
+- 2.2.5 1042 내부 테스트 출시(12/4). 다음: 폰에서 업무 Quiz 묶음·서명 끌기·서명 칸·메일 앱 열림 확인, 회사 PC 에서 PDF 확인
