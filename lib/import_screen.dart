@@ -69,8 +69,8 @@ enum QuickRange {
   }
 }
 
-/// 고른 빠른 선택 표시 색 (네이비, 퀴즈 선택 칩과 같음)
-const kQuickSelected = Color(0xFF1F3A68);
+/// 고른 빠른 선택 표시 색 (2.2.11 포인트 색 [kInk], 예전 네이비)
+const kQuickSelected = kInk;
 
 /// 시작일·종료일이 이 빠른 선택의 기간과 같은지 (달력으로 직접 바꾸면 표시가 꺼짐)
 bool quickSelected(QuickRange q, DateTime from, DateTime to, DateTime now) {
