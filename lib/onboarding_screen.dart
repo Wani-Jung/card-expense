@@ -154,7 +154,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _title(int n, String title, [String? sub]) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('$n / 3', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8D6200))),
+      Text('$n / 3', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF5F6368))),
       const SizedBox(height: 6),
       Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
       if (sub != null) ...[

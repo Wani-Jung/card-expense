@@ -371,7 +371,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText),
+                  style: FilledButton.styleFrom(backgroundColor: kInk, foregroundColor: kOnInk),
                   onPressed: _strokes.isEmpty || _saving ? null : _save,
                   child: const Text('저장'),
                 ),
@@ -653,7 +653,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     final mail = widget.store.mail;
     final hasReceipt = _receipt != null;
     final hasSign = _sign != null;
-    final gold = FilledButton.styleFrom(backgroundColor: kGold, foregroundColor: kGoldText, minimumSize: const Size.fromHeight(48));
+    final gold = FilledButton.styleFrom(backgroundColor: kInk, foregroundColor: kOnInk, minimumSize: const Size.fromHeight(48));
     final outline = OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48));
     const hintStyle = TextStyle(fontSize: 12.5, color: Color(0xFF5F6B7A));
     final scanLabel = hasReceipt ? '다시 찍기' : '영수증 찍기 · 사진 고르기';
@@ -688,7 +688,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                 value: _signScale,
                 min: kSignScaleMin,
                 max: kSignScaleMax,
-                activeColor: kGold,
+                activeColor: kInk,
                 onChanged: (v) => _setSignScale(v),
                 onChangeEnd: (v) => _setSignScale(v, save: true),
               ),
@@ -821,7 +821,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                             child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
                               DecoratedBox(
                                 decoration: BoxDecoration(
-                                  border: Border.all(color: kGold.withValues(alpha: 0.8)),
+                                  border: Border.all(color: kInk.withValues(alpha: 0.8)),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                                 child: Image.memory(sign, fit: BoxFit.fill),
@@ -833,8 +833,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                                 child: Container(
                                   width: 18,
                                   height: 18,
-                                  decoration: const BoxDecoration(color: kGold, shape: BoxShape.circle),
-                                  child: const Icon(Icons.open_with, size: 12, color: kGoldText),
+                                  decoration: const BoxDecoration(color: kInk, shape: BoxShape.circle),
+                                  child: const Icon(Icons.open_with, size: 12, color: kOnInk),
                                 ),
                               ),
                             ]),

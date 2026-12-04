@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'quiz.dart';
 import 'quiz_category_picker.dart';
 
-const _gold = Color(0xFFF0A500);
+const _gold = Color(0xFF191F28); // 2.2.11 미니멀 모노: 포인트 버튼은 거의 검정 (이름은 예전 그대로)
 const _navy = Color(0xFF1F3A68);
 const _grey = Color(0xFF5F6368);
 
 /// 안전 OX 공용 색 (O/X 버튼 네이비, 맞음 초록, 틀림 차분한 주황 — 혼나는 느낌 없게)
 const kQuizNavy = _navy;
-const kQuizGold = _gold;
+const kQuizGold = Color(0xFFF0A500); // 트로피 아이콘만 금색
 const kQuizOk = Color(0xFF1E7B34);
 const kQuizOkBg = Color(0xFFE8F5EC);
 const kQuizMiss = Color(0xFF9A5B00);
@@ -33,11 +33,11 @@ Widget quizOxButton(bool value, {required bool picked, required bool answered, V
   ),
 );
 
-/// 골드 큰 버튼 ([확인], [다음 문제] 등)
+/// 포인트 큰 버튼 (2.2.11 거의 검정, 예전 골드) ([확인], [다음 문제] 등)
 Widget quizGoldButton(String label, VoidCallback? onPressed) => FilledButton(
   style: FilledButton.styleFrom(
     backgroundColor: _gold,
-    foregroundColor: const Color(0xFF3E2700),
+    foregroundColor: Colors.white,
     minimumSize: const Size.fromHeight(48),
     textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
   ),

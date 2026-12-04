@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 
 import 'layout.dart';
 
-/// 앱 포인트 골드 (아이콘·[확인] 버튼)
-const kGold = Color(0xFFF0A500);
+/// 앱 포인트 색 (주 버튼·[확인]·스위치·선택 표시). 2.2.11 미니멀 모노: 예전 골드(#F0A500) → 거의 검정
+const kInk = Color(0xFF191F28);
+
+/// [kInk] 위 글자
+const kOnInk = Colors.white;
+
+/// 화면 바탕 연회색 (2.2.11, 흰 카드가 테두리 없이 떠 보이게)
+const kPageBg = Color(0xFFF2F3F5);
 
 /// 문자 권한이 없을 때 메뉴 '권한 설정'·권한 설정 '문자 읽기'에 붙이는 노란 느낌표 (2.1.1)
-const kPermAlert = kGold;
+const kPermAlert = Color(0xFFF0A500); // 경고라 2.2.11 에도 노랑 그대로
 
 /// 노란 느낌표 하나 (문자 읽기 시스템 권한이 꺼져 있음, 2.1.7). 툴팁 '문자 읽기가 꺼져 있어요'
 class PermAlertBadge extends StatelessWidget {
@@ -18,8 +24,6 @@ class PermAlertBadge extends StatelessWidget {
       Tooltip(message: '문자 읽기가 꺼져 있어요', child: WarnBadge(size: size, color: kPermAlert));
 }
 
-/// 골드 위 글자
-const kGoldText = Color(0xFF3E2700);
 
 /// 차량비 잔여 경고 주황 (요약표 경고 표시와 경고 팝업이 같은 색을 쓴다, REQ-52·55)
 const kCarWarn = Color(0xFFF57C00);
@@ -198,8 +202,8 @@ class NoticeDialog extends StatelessWidget {
                 Flexible(
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: kGold,
-                      foregroundColor: kGoldText,
+                      backgroundColor: kInk,
+                      foregroundColor: kOnInk,
                       shape: const StadiumBorder(),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap, // 아래 빈 공간 줄이기 (버튼 높이 ≥ 44 라 누르기는 충분)
                       padding: EdgeInsets.symmetric(horizontal: cancelLabel == null ? 26 : 20, vertical: 12),

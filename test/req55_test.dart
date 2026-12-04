@@ -80,7 +80,7 @@ void main() {
       expect(tester.widget<Text>(find.text(total)).style!.fontWeight, FontWeight.w800);
       // [확인]: 골드 채운 둥근 버튼, 오른쪽 아래
       final ok = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '확인'));
-      expect(ok.style!.backgroundColor!.resolve({}), kGold);
+      expect(ok.style!.backgroundColor!.resolve({}), kInk);
       expect(ok.style!.shape!.resolve({}), isA<StadiumBorder>());
       // 팝업 카드(Dialog 안 Material) 기준. Dialog 자체는 바깥 여백까지 포함
       final dialog = tester.getRect(find.descendant(of: find.byType(Dialog), matching: find.byType(Material)).first);

@@ -43,7 +43,6 @@ import 'vendor_screen.dart';
 
 const kOverBg = Color(0xFFFFEBEE);
 const kOverText = Color(0xFFC62828);
-const kGoldLight = Color(0xFFFFF8E6); // 아주 옅은 골드 (권한 배너 등 표 밖)
 const kText = Color(0xFF1F1F1F);
 const kSubText = Color(0xFF5F6368);
 
@@ -53,10 +52,10 @@ const kSubBg = Color(0xFFF5F5F5);
 /// 구글 캘린더처럼 하얗고 깨끗한 무채색 테마. 색은 차량비/운영비 버튼과 골드 포인트에만.
 ThemeData buildTheme() {
   const scheme = ColorScheme.light(
-    primary: kGold,
-    onPrimary: kGoldText,
-    primaryContainer: kGoldLight,
-    onPrimaryContainer: kGoldText,
+    primary: kInk,
+    onPrimary: kOnInk,
+    primaryContainer: Color(0xFFE5E8EB),
+    onPrimaryContainer: kInk,
     secondary: kSubText,
     onSecondary: Colors.white,
     secondaryContainer: Color(0xFFF1F3F4),
@@ -77,9 +76,10 @@ ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: Colors.white,
+    // 2.2.11 미니멀 모노: 연회색 바탕 + 테두리 없는 흰 카드·흰 목록 줄
+    scaffoldBackgroundColor: kPageBg,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.white,
+      backgroundColor: kPageBg,
       foregroundColor: kText,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -90,19 +90,30 @@ ThemeData buildTheme() {
       color: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        side: const BorderSide(color: kLine),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
+    // 목록 줄은 흰 띠 (회색 바탕 위)
+    listTileTheme: const ListTileThemeData(tileColor: Colors.white),
     dialogTheme: const DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent),
     bottomSheetTheme:
         const BottomSheetThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent),
     dividerTheme: const DividerThemeData(color: kLine),
     // 스낵바 버튼 글자: 어두운 바탕에서 잘 보이게 (REQ-47)
     snackBarTheme: const SnackBarThemeData(actionTextColor: kSnackAction),
-    // 흰 배경 위 골드 글자는 흐려서 글자 버튼은 진한 골드로
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: const Color(0xFF8D6200))),
+    // 글자 버튼도 포인트 색(거의 검정)
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: kInk)),
+    filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+      foregroundColor: kInk,
+      backgroundColor: Colors.white,
+      side: const BorderSide(color: Color(0xFFDDE0E4)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    )),
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? kInk : const Color(0xFFC4C8CD)),
+    ),
   );
 }
 
@@ -1611,12 +1622,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                   child: Text(combined ? '이 기간 분류된 내역이 없어요' : '이 달 분류된 내역이 없어요',
                       style: const TextStyle(color: Colors.black45))),
             ),
-          for (final (i, e) in monthItems.indexed) ...[
-            // 합산 화면: 달이 바뀌는 지점에 작은 구분선
-            if (combined && (i == 0 || monthItems[i - 1].dateTime.month != e.dateTime.month))
-              _MonthDivider(e.dateTime.month),
-            _ExpenseTile(e: e, onTap: () => _editSheet(e)),
-          ],
+          // 2.2.11: 분류된 내역은 흰 둥근 판 하나에 모아서 (회색 바탕 위)
+          if (monthItems.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              // Material 이어야 목록 줄 누름 효과가 보인다 (Container 바탕은 가림)
+              child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Column(children: [
+                for (final (i, e) in monthItems.indexed) ...[
+                  // 합산 화면: 달이 바뀌는 지점에 작은 구분선
+                  if (combined && (i == 0 || monthItems[i - 1].dateTime.month != e.dateTime.month))
+                    _MonthDivider(e.dateTime.month),
+                  _ExpenseTile(e: e, onTap: () => _editSheet(e)),
+                ],
+              ]),
+              ),
+              ),
+            ),
         ];
         if (!_freeze) {
           return RefreshIndicator(
@@ -1990,7 +2017,7 @@ class _PendingCardState extends State<_PendingCard> {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             onPressed: widget.onIgnore,
-            child: const Text('무시'),
+            child: const Text('무시', style: TextStyle(color: kSubText)),
           ),
         ]),
       ),
@@ -2132,8 +2159,8 @@ class _CheckBanner extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Material(
-          color: kSubBg,
-          borderRadius: BorderRadius.circular(8),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: onOpen,
@@ -2166,7 +2193,7 @@ class _MonthStrip extends StatelessWidget {
   final ValueChanged<int> onPick;
   const _MonthStrip({required this.year, required this.selected, required this.pair, required this.onPick});
 
-  static const _capsule = Color(0xFFEDEDED);
+  static const _capsule = Color(0xFFE1E4E8); // 2.2.11 회색 바탕에서도 보이게
   static const _future = Color(0xFFBDBDBD);
 
   @override
@@ -2202,7 +2229,7 @@ class _MonthStrip extends StatelessWidget {
                 width: 26,
                 height: 26,
                 alignment: Alignment.center,
-                decoration: isSel ? const BoxDecoration(color: kGold, shape: BoxShape.circle) : null,
+                decoration: isSel ? const BoxDecoration(color: kInk, shape: BoxShape.circle) : null,
                 child: Text(
                   '$m',
                   style: TextStyle(
@@ -2453,8 +2480,15 @@ class _BudgetTable extends StatelessWidget {
           // 2.1.9: 미분류가 있으면 표 자리를 비워 두지 않고 파란 안내만 (표 높이의 절반쯤으로 줄어 아래 미분류가 더 보임)
           Visibility(
             visible: pendingCount == 0,
-            child: Table(
-          border: TableBorder.all(color: kLine, borderRadius: BorderRadius.circular(6)),
+            // 2.2.11: 바깥 테두리 없이 흰 둥근 판 + 안쪽 연한 줄만
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+              child: Table(
+          border: const TableBorder(
+            horizontalInside: BorderSide(color: Color(0xFFECEEF0)),
+            verticalInside: BorderSide(color: Color(0xFFECEEF0)),
+          ),
           columnWidths: const {
             0: FlexColumnWidth(1.0),
             1: FlexColumnWidth(1.1),
@@ -2492,6 +2526,7 @@ class _BudgetTable extends StatelessWidget {
               _cell('', bg: Colors.white), // 운영비 잔여는 항상 빈 흰 칸
             ]),
           ],
+              ),
             ),
           ),
           if (pendingCount > 0) const PendingCover(),
@@ -2514,11 +2549,7 @@ class PendingCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: kLine),
-          borderRadius: BorderRadius.circular(6),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
         // 2.1.8: 위아래 여백 줄여 아래 미분류 카드가 더 보이게 (예전 바깥 14, 안 세로 8)
         // 2.1.10: 표 높이 대신 글자 높이만 쓰니 너무 납작해서, 예전(표 높이)과 2.1.9 의 중간쯤으로 여백을 조금 줌
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -2559,8 +2590,7 @@ class _InviteCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
         decoration: BoxDecoration(
           color: const Color(0xFFEAF2FE),
-          border: Border.all(color: const Color(0xFFB9D3FA)),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(children: [
           Icon(icon, color: PendingCover.color),
