@@ -227,8 +227,66 @@ class SignatureScreen extends StatefulWidget {
 }
 
 class _SignatureScreenState extends State<SignatureScreen> {
-  final _strokes = <List<Offset>>[];
+  var _strokes = <List<Offset>>[];
+
+  /// 되돌리기용: 손을 대기 전 획 목록 (쓰기·지우기·다시 쓰기 모두 한 번씩, 2.2.7)
+  final _history = <List<List<Offset>>>[];
+  bool _eraser = false;
+  Offset? _eraserAt;
   bool _saving = false;
+
+  List<List<Offset>> _copy() => [for (final s in _strokes) List.of(s)];
+
+  void _remember() {
+    _history.add(_copy());
+    if (_history.length > 50) _history.removeAt(0);
+  }
+
+  void _undo() {
+    if (_history.isEmpty) return;
+    setState(() => _strokes = _history.removeLast());
+  }
+
+  void _clear() {
+    _remember();
+    setState(() => _strokes = []);
+  }
+
+  void _start(Offset p) {
+    _remember();
+    setState(() {
+      if (_eraser) {
+        _eraserAt = p;
+        _strokes = eraseStrokes(_strokes, p, kEraserRadius);
+      } else {
+        _strokes.add([p]);
+      }
+    });
+  }
+
+  void _move(Offset p) => setState(() {
+        if (_eraser) {
+          _eraserAt = p;
+          _strokes = eraseStrokes(_strokes, p, kEraserRadius);
+        } else {
+          _strokes.last.add(p);
+        }
+      });
+
+  void _end() {
+    if (_eraserAt != null) setState(() => _eraserAt = null);
+    // 아무것도 안 지운 지우개질은 되돌리기에 안 남김
+    if (_history.isNotEmpty && _sameAsLast()) _history.removeLast();
+  }
+
+  bool _sameAsLast() {
+    final last = _history.last;
+    if (last.length != _strokes.length) return false;
+    for (var i = 0; i < last.length; i++) {
+      if (last[i].length != _strokes[i].length) return false;
+    }
+    return true;
+  }
 
   Future<void> _save() async {
     setState(() => _saving = true);
@@ -238,7 +296,10 @@ class _SignatureScreenState extends State<SignatureScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final tool = TextButton.styleFrom(visualDensity: VisualDensity.compact);
+    const on = Color(0xFF1F3A68);
+    return Scaffold(
         appBar: AppBar(title: const Text('서명 등록')),
         body: Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context) - 24),
@@ -247,7 +308,33 @@ class _SignatureScreenState extends State<SignatureScreen> {
             const SizedBox(height: 4),
             const Text('(예: 한★공 홍길동)',
                 key: ValueKey('sign_example'), style: TextStyle(fontSize: 15, color: Color(0xFF5F6368))),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            // 도구 (2.2.7): 펜 / 지우개 / 되돌리기
+            Row(children: [
+              TextButton.icon(
+                key: const ValueKey('sign_pen'),
+                style: tool.copyWith(foregroundColor: WidgetStatePropertyAll(_eraser ? const Color(0xFF9AA0A6) : on)),
+                onPressed: () => setState(() => _eraser = false),
+                icon: const Icon(Icons.edit, size: 20),
+                label: Text('펜', style: TextStyle(fontWeight: _eraser ? FontWeight.normal : FontWeight.bold)),
+              ),
+              TextButton.icon(
+                key: const ValueKey('sign_eraser'),
+                style: tool.copyWith(foregroundColor: WidgetStatePropertyAll(_eraser ? on : const Color(0xFF9AA0A6))),
+                onPressed: () => setState(() => _eraser = true),
+                icon: const Icon(Icons.auto_fix_normal, size: 20),
+                label: Text('지우개', style: TextStyle(fontWeight: _eraser ? FontWeight.bold : FontWeight.normal)),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                key: const ValueKey('sign_undo'),
+                style: tool,
+                onPressed: _history.isEmpty ? null : _undo,
+                icon: const Icon(Icons.undo, size: 20),
+                label: const Text('되돌리기'),
+              ),
+            ]),
+            const SizedBox(height: 4),
             // 정사각형으로 넓게 (2.2.5). 화면이 낮으면 남는 높이만큼
             Flexible(
               child: Center(child: AspectRatio(
@@ -262,9 +349,11 @@ class _SignatureScreenState extends State<SignatureScreen> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: GestureDetector(
-                    onPanStart: (d) => setState(() => _strokes.add([d.localPosition])),
-                    onPanUpdate: (d) => setState(() => _strokes.last.add(d.localPosition)),
-                    child: CustomPaint(painter: _PadPainter(_strokes), size: Size.infinite),
+                    onPanStart: (d) => _start(d.localPosition),
+                    onPanUpdate: (d) => _move(d.localPosition),
+                    onPanEnd: (_) => _end(),
+                    onPanCancel: _end,
+                    child: CustomPaint(painter: _PadPainter(_strokes, _eraserAt), size: Size.infinite),
                   ),
                 ),
               ),
@@ -274,7 +363,8 @@ class _SignatureScreenState extends State<SignatureScreen> {
             Row(children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: _strokes.isEmpty ? null : () => setState(_strokes.clear),
+                  key: const ValueKey('sign_clear'),
+                  onPressed: _strokes.isEmpty ? null : _clear,
                   child: const Text('다시 쓰기'),
                 ),
               ),
@@ -290,19 +380,44 @@ class _SignatureScreenState extends State<SignatureScreen> {
           ]),
         ),
       );
+  }
+}
+
+/// 지우개 반지름 (화면 좌표)
+const kEraserRadius = 16.0;
+
+/// 지우개: [p] 둘레 [r] 안에 든 점을 빼고, 끊긴 곳에서 획을 나눈다. 두 점 미만 조각은 버림 (2.2.7)
+List<List<Offset>> eraseStrokes(List<List<Offset>> strokes, Offset p, double r) {
+  final out = <List<Offset>>[];
+  for (final s in strokes) {
+    var cur = <Offset>[];
+    for (final q in s) {
+      if ((q - p).distance <= r) {
+        if (cur.length >= 2) out.add(cur);
+        cur = <Offset>[];
+      } else {
+        cur.add(q);
+      }
+    }
+    if (cur.length >= 2 || (cur.length == 1 && s.length == 1)) out.add(cur);
+  }
+  return out;
 }
 
 class _PadPainter extends CustomPainter {
   final List<List<Offset>> strokes;
-  _PadPainter(this.strokes);
+  final Offset? eraserAt;
+  _PadPainter(this.strokes, this.eraserAt);
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 글씨 쓰는 줄 (안내선, 저장 이미지엔 안 들어감)
-    final y = size.height * 0.72;
-    canvas.drawLine(Offset(size.width * 0.08, y), Offset(size.width * 0.92, y),
-        Paint()..color = const Color(0xFFE8EAED)..strokeWidth = 1);
     paintStrokes(canvas, strokes);
+    // 지우개 자리 (저장 이미지엔 안 들어감)
+    if (eraserAt != null) {
+      canvas.drawCircle(eraserAt!, kEraserRadius, Paint()..color = const Color(0x22000000));
+      canvas.drawCircle(eraserAt!, kEraserRadius,
+          Paint()..style = PaintingStyle.stroke..color = const Color(0x66000000)..strokeWidth = 1);
+    }
   }
 
   @override
@@ -475,7 +590,14 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       final file = File('${dir.path}/영수증_${receiptStamp(now, sep: '')}_${now.millisecondsSinceEpoch % 100000}.pdf');
       await file.writeAsBytes(pdf, flush: true);
       final ok = await widget.sendMail(path: file.path, to: to, subject: receiptMailSubject(now));
-      if (!ok && mounted) _toast('메일 앱을 열 수 없어요');
+      if (!mounted) return;
+      if (!ok) {
+        _toast('메일 앱을 열 수 없어요');
+      } else {
+        // 메일 앱으로 넘긴 뒤엔 이 화면을 닫아 실험실로 (2.2.7, 메일 앱에서 돌아오면 실험실)
+        _toast('메일 앱으로 넘겼어요');
+        Navigator.of(context).maybePop();
+      }
     } catch (_) {
       if (mounted) _toast('PDF 를 만들지 못했어요');
     } finally {

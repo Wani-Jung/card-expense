@@ -58,6 +58,15 @@ void main() {
     });
   });
 
+  test('지우개: 둘레 점을 빼고 끊긴 곳에서 획을 나눈다 (2.2.7)', () {
+    final line = [for (var x = 0.0; x <= 100; x += 10) Offset(x, 0)];
+    final out = eraseStrokes([line], const Offset(50, 0), 12);
+    expect(out.length, 2);
+    expect(out[0].last.dx, lessThan(40));
+    expect(out[1].first.dx, greaterThan(60));
+    expect(eraseStrokes([line], const Offset(50, 500), 12).single.length, line.length);
+  });
+
   test('스캐너 오류 안내 (2.2.2)', () {
     expect(scanErrorText('MODULE_DOWNLOADING', 'x'), contains('내려받는 중'));
     expect(scanErrorText('SCAN_FAILED', 'boom'), '영수증 스캐너를 열 수 없어요\n(boom)');
@@ -139,7 +148,8 @@ void main() {
       final store = ReceiptStore(await SharedPreferences.getInstance());
       String? sentPath, sentTo, sentSubject;
       await t.pumpWidget(MaterialApp(
-        home: ReceiptScreen(
+        home: Builder(builder: (c) => Scaffold(body: TextButton(
+          onPressed: () => Navigator.of(c).push(PageRouteBuilder(transitionDuration: Duration.zero, reverseTransitionDuration: Duration.zero, pageBuilder: (_, _, _) => ReceiptScreen(
           store: store,
           filesDir: () async => tmp.path,
           cacheDir: () async => tmp.path,
@@ -151,8 +161,12 @@ void main() {
             sentSubject = subject;
             return true;
           },
-        ),
+        ))),
+          child: const Text('lab'),
+        ))),
       ));
+      await t.tap(find.text('lab'));
+      await t.pump(const Duration(seconds: 2));
       await settle(t);
       expect(find.byKey(const ValueKey('receipt_send')), findsNothing);
 
@@ -189,6 +203,12 @@ void main() {
       expect(sentPath, endsWith('.pdf'));
       final pdf = File(sentPath!).readAsBytesSync();
       expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+      // 메일 앱으로 넘긴 뒤엔 영수증 화면이 닫히고 실험실로 (2.2.7)
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.byType(ReceiptScreen), findsNothing);
+      expect(find.text('lab'), findsOneWidget);
     });
 
     testWidgets('서명 등록 칸: 정사각형 + 예시 (2.2.5)', (t) async {
@@ -199,6 +219,27 @@ void main() {
       // 예시는 안내 문장 바로 아래, 흰 칸보다 위 (2.2.6)
       final ex = t.getRect(find.byKey(const ValueKey('sign_example')));
       expect(ex.bottom, lessThan(t.getRect(find.byKey(const ValueKey('sign_pad'))).top));
+
+      // 쓰기 → 지우개로 지우기 → 되돌리기 (2.2.7)
+      final box = t.getRect(find.byKey(const ValueKey('sign_pad')));
+      final undo = find.byKey(const ValueKey('sign_undo'));
+      TextButton btn(Finder f) => t.widget<TextButton>(f);
+      expect(btn(undo).onPressed, isNull);
+      await t.dragFrom(box.center - const Offset(80, 0), const Offset(160, 0));
+      await t.pump();
+      expect(btn(undo).onPressed, isNotNull);
+      final save = find.widgetWithText(FilledButton, '저장');
+      expect(t.widget<FilledButton>(save).onPressed, isNotNull);
+      await t.tap(find.byKey(const ValueKey('sign_eraser')));
+      await t.pump();
+      for (final dx in <double>[-80, -40, 0, 40, 80]) {
+        await t.dragFrom(box.center + Offset(dx, -30), const Offset(0, 60));
+        await t.pump();
+      }
+      expect(t.widget<FilledButton>(save).onPressed, isNull); // 다 지워짐
+      await t.tap(undo);
+      await t.pump();
+      expect(t.widget<FilledButton>(save).onPressed, isNotNull); // 한 번 되돌리면 일부 살아남
       expect(find.text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.')), findsOneWidget);
     });
   });
