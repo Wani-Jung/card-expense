@@ -117,6 +117,8 @@ void main() {
     await start();
     await tap(find.byTooltip('메뉴'));
     await tap(find.text('실험실'));
+    // 2.2.5~: 실험실 > 업무 Quiz > 안전 OX Quiz
+    await tap(find.text('업무 Quiz'));
     await tap(find.text('안전 OX Quiz'));
     await tap(find.text('한 문제 더 풀기'));
     // 보기 좋게 정답을 고른다 (내장 문제 파일에서 화면의 문제를 찾아서)
