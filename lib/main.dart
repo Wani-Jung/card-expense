@@ -1195,7 +1195,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
       ));
   }
 
-  /// 메뉴 > 결제내역 > 결제 영수증 보내기 (2.2.9, 실험실에서 옮김)
+  /// 메뉴 > 결제 영수증 보내기 (2.2.9 실험실에서 옮김, 2.2.10 결제내역·등록 업체 사이)
   Future<void> _openReceipt() async {
     await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => ReceiptScreen(store: ReceiptStore(widget.store.prefs)),

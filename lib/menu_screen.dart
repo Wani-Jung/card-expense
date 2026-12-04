@@ -74,7 +74,7 @@ class MenuScreen extends StatefulWidget {
   /// 실험실 (안전 OX Quiz·법령 Quiz 4종). 설명은 안의 항목 이름
   final Future<void> Function() onLab;
 
-  /// 결제내역 펼침 '결제 영수증 보내기' (2.2.9, 실험실에서 옮김). null 이면 안 보임
+  /// 메뉴 '결제 영수증 보내기' — 결제내역과 등록 업체 사이 (2.2.9 실험실에서 옮김, 2.2.10 최상위 항목). null 이면 안 보임
   final Future<void> Function()? onReceipt;
 
   /// 내역 관리 건수 (미분류, 확인 필요, 무시한, 확인한 = 차량비·운영비로 분류된 전체). 각 화면에서 돌아오면 다시 센다.
@@ -239,7 +239,6 @@ class _MenuScreenState extends State<MenuScreen> {
             sub(Icons.rule, '확인 필요 내역', openThen(w.onCheck), trailing: badge(c.check, alert: true)),
             sub(Icons.visibility_off_outlined, '무시한 내역', openThen(w.onIgnored), trailing: badge(c.ignored)),
             sub(Icons.task_alt, '분류한 내역', openThen(w.onConfirmed), trailing: badge(c.confirmed)),
-            if (w.onReceipt != null) sub(Icons.forward_to_inbox_outlined, kReceiptTitle, openThen(w.onReceipt!)),
             sub(
               Icons.notifications_none,
               '미분류 알림 받기',
@@ -279,8 +278,14 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
               ),
           ],
+          // 결제 영수증 보내기 (2.2.10): 결제내역과 등록 업체 사이 메뉴 항목 하나 (2.2.9 엔 결제내역 펼침 안)
+          if (w.onReceipt != null) ...[
+            line,
+            item(Icons.forward_to_inbox_outlined, kReceiptTitle, '영수증을 찍어 서명을 얹고 메일로 보내요',
+                openThen(w.onReceipt!)),
+          ],
           line,
-          item(Icons.storefront, '등록 업체·추천 키워드', '가맹점 이름으로 차량비/운영비를 추천해요', openThen(w.onVendors)),
+          item(Icons.storefront,'등록 업체·추천 키워드', '가맹점 이름으로 차량비/운영비를 추천해요', openThen(w.onVendors)),
           line,
           item(Icons.credit_card, '카드 문자 설정', w.cardSummary(), openThen(w.onSettings)),
           line,
