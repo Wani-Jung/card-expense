@@ -203,7 +203,12 @@ void main() {
       expect(sentPath, endsWith('.pdf'));
       final pdf = File(sentPath!).readAsBytesSync();
       expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
-      // 메일 앱으로 넘긴 뒤엔 영수증 화면이 닫히고 실험실로 (2.2.7)
+      // 메일 앱으로 넘기면 받은 메일함 확인 팝업 → [확인] 누르면 영수증 화면이 닫히고 실험실로 (2.2.7·2.2.8)
+      expect(find.text(kReceiptSentTitle), findsOneWidget);
+      expect(find.text(keepWords(receiptSentBody('me@work.kr'))), findsOneWidget);
+      expect(find.byType(ReceiptScreen), findsOneWidget);
+      await t.tap(find.text('확인'));
+      await t.pump();
       for (var i = 0; i < 5; i++) {
         await t.pump(const Duration(milliseconds: 300));
       }
