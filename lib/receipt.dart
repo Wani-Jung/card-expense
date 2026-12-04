@@ -13,7 +13,7 @@ import 'native.dart';
 import 'notice_dialog.dart';
 import 'snack.dart';
 
-// ---------------- 실험실 > 결제 영수증 보내기 (2.2.0, 2.2.1 순서 바꿈) ----------------
+// ---------------- 메뉴 > 결제내역 > 결제 영수증 보내기 (2.2.0 실험실, 2.2.9 결제내역으로) ----------------
 // 예전엔 영수증에 서명을 손으로 쓰고 사무실 복합기로 스캔해 업무 PC 로 받았다. 그걸 폰 안에서 끝낸다:
 // 영수증 찍기(또는 사진 고르기, Play 서비스 문서 스캐너가 테두리를 잘라 반듯하게) → A4 왼쪽에 살짝 여백을 두고 배치 →
 // 처음 한 번 등록해 둔 서명(투명 배경)을 영수증 오른쪽 위(또는 아래)에 얹음 → PDF → 메일 앱(받는 사람·제목·첨부 채움).
@@ -157,11 +157,7 @@ String scanErrorText(String code, String? message) {
   return short.isEmpty ? '영수증 스캐너를 열 수 없어요' : '영수증 스캐너를 열 수 없어요\n($short)';
 }
 
-/// 메일 앱으로 넘긴 뒤 안내 (2.2.8)
-const kReceiptSentTitle = '받은 메일함을 확인해 주세요';
-String receiptSentBody(String to) => '영수증 PDF 가\n$to 로\n잘 도착했는지 확인해 주세요.';
-
-/// 화면 이름 (실험실 항목·앱바)
+/// 화면 이름 (메뉴 결제내역 항목·앱바)
 const kReceiptTitle = '결제 영수증 보내기';
 
 const kSignFile = 'signature.png';
@@ -598,15 +594,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       if (!ok) {
         _toast('메일 앱을 열 수 없어요');
       } else {
-        // 메일 앱으로 넘기면 바로 안내 팝업을 띄워 둔다 — 메일 앱에서 돌아오면 보이고,
-        // [확인]을 누르면 이 화면을 닫아 실험실로 (2.2.7·2.2.8. 앱은 전송 결과를 알 수 없어 받은 메일함 확인을 부탁)
-        await showNoticeDialog(
-          context,
-          icon: const NoticeInfoIcon(),
-          title: kReceiptSentTitle,
-          body: receiptSentBody(to),
-        );
-        if (mounted) Navigator.of(context).maybePop();
+        // 메일 앱으로 넘긴 뒤엔 이 화면을 닫아 메뉴로 (2.2.7, 메일 앱에서 돌아오면 메뉴)
+        _toast('메일 앱으로 넘겼어요');
+        Navigator.of(context).maybePop();
       }
     } catch (_) {
       if (mounted) _toast('PDF 를 만들지 못했어요');

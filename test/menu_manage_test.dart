@@ -97,6 +97,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('미분류 내역'), findsOneWidget);
     expect(find.text('분류한 내역'), findsOneWidget);
+    // 2.2.9: 결제 영수증 보내기는 실험실에서 결제내역으로 — 분류한 내역 바로 아래
+    expect(find.text('결제 영수증 보내기'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('결제 영수증 보내기')).dy,
+        greaterThan(tester.getTopLeft(find.text('분류한 내역')).dy));
     // 2.1.1: 넣기·내역이 '결제내역' 하나에. 다시 누르면 접힘 → 또 누르면 펼침
     expect(find.text('문자 붙여넣기'), findsOneWidget);
     await tester.tap(find.text('결제내역'));

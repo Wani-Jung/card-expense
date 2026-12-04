@@ -1191,10 +1191,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
           onLaw: (l) => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => RuralQuizHomeScreen(store: _laws[l.group]!, bank: () => _loadLaw(l)),
               )),
-          onReceipt: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => ReceiptScreen(store: ReceiptStore(widget.store.prefs)),
-              )),
         ),
+      ));
+  }
+
+  /// 메뉴 > 결제내역 > 결제 영수증 보내기 (2.2.9, 실험실에서 옮김)
+  Future<void> _openReceipt() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ReceiptScreen(store: ReceiptStore(widget.store.prefs)),
       ));
   }
 
@@ -1216,6 +1220,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         permSummary: _permSummary,
         permAlert: () => permAlertOf(_perms),
         onLab: _openLab,
+        onReceipt: _openReceipt,
         // 메뉴에 그대로 있고, 결과(스낵바·업데이트 창)도 메뉴 위에서
         onUpdate: isStoreChannel ? _checkStoreUpdate : () => _checkUpdate(manual: true),
         counts: () => (

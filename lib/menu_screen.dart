@@ -6,6 +6,7 @@ import 'flavor.dart';
 import 'layout.dart';
 import 'native.dart';
 import 'notice_dialog.dart';
+import 'receipt.dart' show kReceiptTitle;
 
 /// 우측 상단 톱니 → 메뉴 화면. 섹션 제목 없이 한 목록, 항목 사이엔 얇은 구분선만.
 /// '결제내역'은 그 자리에서 펼친다 (2.1.1: 예전 '결제내역 입력'·'내역 관리'를 합침, '사전입력사항'은 뺌 — 기능이 모두 다른 항목에 있음).
@@ -73,6 +74,9 @@ class MenuScreen extends StatefulWidget {
   /// 실험실 (안전 OX Quiz·법령 Quiz 4종). 설명은 안의 항목 이름
   final Future<void> Function() onLab;
 
+  /// 결제내역 펼침 '결제 영수증 보내기' (2.2.9, 실험실에서 옮김). null 이면 안 보임
+  final Future<void> Function()? onReceipt;
+
   /// 내역 관리 건수 (미분류, 확인 필요, 무시한, 확인한 = 차량비·운영비로 분류된 전체). 각 화면에서 돌아오면 다시 센다.
   final ({int pending, int check, int ignored, int confirmed}) Function() counts;
   final Future<void> Function() onUnclassified, onCheck, onIgnored, onConfirmed;
@@ -93,6 +97,7 @@ class MenuScreen extends StatefulWidget {
     required this.permSummary,
     this.permAlert = _noAlert,
     required this.onLab,
+    this.onReceipt,
     required this.counts,
     required this.onUnclassified,
     required this.onCheck,
@@ -234,6 +239,7 @@ class _MenuScreenState extends State<MenuScreen> {
             sub(Icons.rule, '확인 필요 내역', openThen(w.onCheck), trailing: badge(c.check, alert: true)),
             sub(Icons.visibility_off_outlined, '무시한 내역', openThen(w.onIgnored), trailing: badge(c.ignored)),
             sub(Icons.task_alt, '분류한 내역', openThen(w.onConfirmed), trailing: badge(c.confirmed)),
+            if (w.onReceipt != null) sub(Icons.forward_to_inbox_outlined, kReceiptTitle, openThen(w.onReceipt!)),
             sub(
               Icons.notifications_none,
               '미분류 알림 받기',
@@ -284,7 +290,7 @@ class _MenuScreenState extends State<MenuScreen> {
           item(
             Icons.science_outlined,
             '실험실',
-            '업무 Quiz · 결제 영수증',
+            '업무 Quiz',
             openThen(w.onLab),
           ),
           line,

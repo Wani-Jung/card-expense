@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'receipt.dart' show kReceiptTitle;
 
 import 'flavor.dart';
 import 'law_notice.dart';
@@ -11,19 +10,18 @@ import 'rural_quiz.dart';
 const kWorkQuizTitle = '업무 Quiz';
 String get workQuizSubtitle => kShowRuralQuiz ? '안전 OX Quiz · 법령 Quiz 4종' : '안전 OX Quiz';
 
-/// 메뉴 > 실험실 (REQ-47·51, 2.2.5 정리): [업무 Quiz] 한 항목(누르면 퀴즈 목록 [WorkQuizScreen]) + [결제 영수증 보내기].
+/// 메뉴 > 실험실 (REQ-47·51, 2.2.5 정리): [업무 Quiz] 한 항목(누르면 퀴즈 목록 [WorkQuizScreen]).
+/// 결제 영수증 보내기는 2.2.9 에 메뉴 > 결제내역으로 옮김.
 /// 항목을 누르면 그 화면, 돌아오면 설명을 다시 읽는다.
 class LabScreen extends StatefulWidget {
   final String Function() quizSummary;
   final Future<void> Function() onQuiz;
   final Future<void> Function(LawQuiz) onLaw;
-  final Future<void> Function()? onReceipt;
   const LabScreen({
     super.key,
     required this.quizSummary,
     required this.onQuiz,
     required this.onLaw,
-    this.onReceipt,
   });
 
   @override
@@ -59,16 +57,6 @@ class _LabScreenState extends State<LabScreen> {
                 builder: (_) => WorkQuizScreen(quizSummary: widget.quizSummary, onQuiz: widget.onQuiz, onLaw: widget.onLaw),
               ))),
         ),
-        if (widget.onReceipt != null) ...[
-          const Divider(height: 1, thickness: 0.5),
-          ListTile(
-            leading: const Icon(Icons.receipt_long_outlined),
-            title: const Text(kReceiptTitle),
-            subtitle: const Text('찍으면 서명 얹어 A4 PDF 로 메일까지', style: TextStyle(fontSize: 12)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _then(widget.onReceipt!),
-          ),
-        ],
       ],
     ),
   );

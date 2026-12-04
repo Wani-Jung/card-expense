@@ -167,7 +167,7 @@ void main() {
     await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsOneWidget);
-    expect(find.text('업무 Quiz · 결제 영수증'), findsOneWidget);
+    expect(find.text('업무 Quiz'), findsOneWidget);
     expect(find.text('카드 0000 · 발신 1588-1600'), findsOneWidget);
     expect(find.text('문자 읽기 꺼짐 · 알림 감지 꺼짐'), findsOneWidget); // 2.1.7: 시스템 권한 그대로, 문자 읽기 먼저
 
