@@ -1486,14 +1486,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         // 2.1.2: 메인 앱바를 조금 낮게 (기본 56) → 제목과 월 줄 사이가 덜 비어 보이게
         toolbarHeight: 48,
         centerTitle: true,
-        title: Text.rich(TextSpan(children: [
-          const TextSpan(text: kAppName),
-          TextSpan(
-            text: '  ${widget.digits}',
-            style: const TextStyle(
-                fontSize: 13, fontFamily: 'monospace', color: Colors.black45, fontWeight: FontWeight.normal),
-          ),
-        ])),
+        // 2.2.12: 제목 옆 카드번호 끝 4자리 표시는 뺌 (사용자)
+        title: const Text(kAppName),
         actions: [
           IconButton(icon: const Icon(Icons.settings_outlined), tooltip: '메뉴', onPressed: _openMenu),
         ],
