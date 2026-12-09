@@ -58,7 +58,7 @@
             android:name=".PhotoShareTarget"
             android:targetActivity=".MainActivity"
             android:exported="true"
-            android:label="사진 줄여 보내기">
+            android:label="사진 압축하여 전송">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

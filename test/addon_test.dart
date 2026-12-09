@@ -56,7 +56,7 @@ void main() {
     expect(tester.getCenter(btn).dx, lessThan(tester.getCenter(find.text(kAppName)).dx));
   });
 
-  testWidgets('누르면 판 → 영수증 보내기 화면', (tester) async {
+  testWidgets('누르면 판 → 영수증 보내기 화면, 뒤로가면 판이 그대로', (tester) async {
     await pumpHome(tester);
     await tester.tap(find.byKey(const ValueKey('addon_button')));
     await tester.pumpAndSettle();
@@ -64,18 +64,21 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('addon_$kReceiptTitle')));
     await tester.pumpAndSettle();
     expect(find.byType(ReceiptScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReceiptScreen), findsNothing);
+    expect(find.byKey(const ValueKey('addon_$kPhotoSendTitle')), findsOneWidget);
+    // 사진 압축하여 전송도 같고, 판에는 업무 Quiz 없음 (실험실에만, 2.3.2)
+    expect(find.byKey(const ValueKey('addon_$kWorkQuizTitle')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('addon_$kPhotoSendTitle')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoSendScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('addon_$kReceiptTitle')), findsOneWidget);
   });
 
-  testWidgets('판 → 업무 Quiz 목록 바로', (tester) async {
-    await pumpHome(tester);
-    await tester.tap(find.byKey(const ValueKey('addon_button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('addon_$kWorkQuizTitle')));
-    await tester.pumpAndSettle();
-    expect(find.byType(WorkQuizScreen), findsOneWidget);
-  });
-
-  testWidgets('갤러리 공유로 사진이 오면 사진 줄여 보내기 화면이 바로 열림', (tester) async {
+  testWidgets('갤러리 공유로 사진이 오면 사진 압축하여 전송 화면이 바로 열림', (tester) async {
     await pumpHome(tester, sharedPhotos: ['content://media/1']);
     await tester.pumpAndSettle();
     expect(find.byType(PhotoSendScreen), findsOneWidget);
@@ -83,7 +86,7 @@ void main() {
 
   test('공유 목록 이름은 기능 이름, 사진만 받음', () {
     final m = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(m, contains('android:label="사진 줄여 보내기"'));
+    expect(m, contains('android:label="사진 압축하여 전송"'));
     expect(RegExp(r'<data android:mimeType="image/\*" />').allMatches(m).length, 2);
   });
 

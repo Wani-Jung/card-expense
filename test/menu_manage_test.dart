@@ -97,11 +97,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('미분류 내역'), findsOneWidget);
     expect(find.text('분류한 내역'), findsOneWidget);
-    // 2.2.10: 결제 영수증 보내기는 메뉴 항목 — 결제내역 펼침(분류한 내역)보다 아래, 등록 업체보다 위
-    expect(find.text('결제 영수증 보내기'), findsOneWidget);
-    final receiptY = tester.getTopLeft(find.text('결제 영수증 보내기')).dy;
-    expect(receiptY, greaterThan(tester.getTopLeft(find.text('분류한 내역')).dy));
-    expect(receiptY, lessThan(tester.getTopLeft(find.text('등록 업체·추천 키워드')).dy));
+    // 2.3.2: 결제 영수증 보내기는 메뉴에서 뺌 (부가기능에만)
+    expect(find.text('결제 영수증 보내기'), findsNothing);
     // 2.1.1: 넣기·내역이 '결제내역' 하나에. 다시 누르면 접힘 → 또 누르면 펼침
     expect(find.text('문자 붙여넣기'), findsOneWidget);
     await tester.tap(find.text('결제내역'));

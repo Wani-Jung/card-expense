@@ -119,10 +119,10 @@ bool carRemainWarn(int? carRem, int? totalRem) =>
 String carRemainWarnMessage(int carRem, int totalRem, MoneyUnit u) {
   String amt(int w) => moneyWithUnit(w, u);
   return totalRem >= 0
-      ? '차량비는 ${amt(carRem)} 남았지만,\n운영비가 초과돼서\n전체 남은 돈은 ${amt(totalRem)}입니다.\n\n'
-            '차량비를 다 쓰면 총액을 넘으니\n유의하십시오.'
+      ? '차량비는 ${amt(carRem)} 남았지만,\n운영비가 초과되어\n전체 남은 돈은 ${amt(totalRem)}입니다.\n\n'
+            '차량비를 다 쓰면 총액을 넘으니\n유의하세요.'
       : '차량비는 ${amt(carRem)} 남았지만,\n운영비 초과로\n전체는 이미 ${amt(-totalRem)} 초과입니다.\n\n'
-            '차량비를 더 쓰면 초과 금액이 커지니\n유의하십시오.';
+            '차량비를 더 쓰면 초과 금액이 커지니\n유의하세요.';
 }
 
 /// 경고 팝업 제목

@@ -6,7 +6,6 @@ import 'flavor.dart';
 import 'layout.dart';
 import 'native.dart';
 import 'notice_dialog.dart';
-import 'receipt.dart' show kReceiptTitle;
 
 /// 우측 상단 톱니 → 메뉴 화면. 섹션 제목 없이 한 목록, 항목 사이엔 얇은 구분선만.
 /// '결제내역'은 그 자리에서 펼친다 (2.1.1: 예전 '결제내역 입력'·'내역 관리'를 합침, '사전입력사항'은 뺌 — 기능이 모두 다른 항목에 있음).
@@ -77,8 +76,6 @@ class MenuScreen extends StatefulWidget {
   /// 실험실 (안전 OX Quiz·법령 Quiz 4종). 설명은 안의 항목 이름
   final Future<void> Function() onLab;
 
-  /// 메뉴 '결제 영수증 보내기' — 결제내역과 등록 업체 사이 (2.2.9 실험실에서 옮김, 2.2.10 최상위 항목). null 이면 안 보임
-  final Future<void> Function()? onReceipt;
 
   /// 내역 관리 건수 (미분류, 확인 필요, 무시한, 확인한 = 차량비·운영비로 분류된 전체). 각 화면에서 돌아오면 다시 센다.
   final ({int pending, int check, int ignored, int confirmed}) Function() counts;
@@ -100,7 +97,6 @@ class MenuScreen extends StatefulWidget {
     required this.permSummary,
     this.permAlert = _noAlert,
     required this.onLab,
-    this.onReceipt,
     required this.counts,
     required this.onUnclassified,
     required this.onCheck,
@@ -266,12 +262,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
             ),
           ],
-          // 결제 영수증 보내기 (2.2.10): 결제내역과 등록 업체 사이 메뉴 항목 하나 (2.2.9 엔 결제내역 펼침 안)
-          if (w.onReceipt != null) ...[
-            line,
-            item(Icons.forward_to_inbox_outlined, kReceiptTitle, null,
-                openThen(w.onReceipt!)),
-          ],
+          // 결제 영수증 보내기는 2.3.2 에 메뉴에서 뺌 (부가기능에만)
           line,
           item(Icons.storefront,'등록 업체·추천 키워드', null, openThen(w.onVendors)),
           line,

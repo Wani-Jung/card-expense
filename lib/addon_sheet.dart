@@ -47,9 +47,9 @@ class AddonItem {
   const AddonItem(this.icon, this.title, this.onTap);
 }
 
-/// 부가기능 판: 흰 타일 3칸 격자. 타일을 누르면 판을 닫고 그 화면으로.
+/// 부가기능 판: 흰 타일 3칸 격자. 타일을 누르면 판 위에 그 화면을 연다 (2.3.2: 뒤로가기하면 판이 그대로 남게)
 Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
-  final picked = await showModalBottomSheet<AddonItem>(
+  await showModalBottomSheet<void>(
     context: context,
     backgroundColor: kPageBg,
     showDragHandle: true,
@@ -79,7 +79,7 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
                   child: InkWell(
                     key: ValueKey('addon_${it.title}'),
                     borderRadius: BorderRadius.circular(14),
-                    onTap: () => Navigator.of(ctx).pop(it),
+                    onTap: it.onTap,
                     child: Padding(
                       padding: const EdgeInsets.all(6),
                       child: Column(
@@ -88,9 +88,10 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
                           Icon(it.icon, size: 28, color: kInk),
                           const SizedBox(height: 8),
                           Text(
-                            keepWords(it.title),
+                            // 괄호 설명은 다음 줄로 ('사진 압축하여 전송' / '(대용량메일 방지)')
+                            keepWords(it.title.replaceAll(' (', '\n(')),
                             textAlign: TextAlign.center,
-                            maxLines: 2,
+                            maxLines: 3,
                             style: const TextStyle(fontSize: 13, color: kInk, height: 1.2),
                           ),
                         ],
@@ -104,5 +105,4 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
       ),
     ),
   );
-  if (picked != null) await picked.onTap();
 }

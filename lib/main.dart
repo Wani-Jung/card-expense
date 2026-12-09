@@ -1237,28 +1237,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   Future<void> _openAddons() => showAddonSheet(context, [
         AddonItem(Icons.forward_to_inbox_outlined, kReceiptTitle, _openReceipt),
         AddonItem(Icons.photo_size_select_large_outlined, kPhotoSendTitle, _openPhotoSend),
-        AddonItem(Icons.lightbulb_outline, kWorkQuizTitle, _openWorkQuiz),
+        // 업무 Quiz 는 실험실에만 (2.3.2 사용자)
       ]);
 
   /// 부가기능 > 사진 줄여 보내기 (2.2.12)
   Future<void> _openPhotoSend() async {
     await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => PhotoSendScreen(store: PhotoStore(widget.store.prefs)),
-      ));
-  }
-
-  /// 부가기능 > 업무 Quiz: 실험실을 거치지 않고 바로 퀴즈 목록
-  Future<void> _openWorkQuiz() async {
-    await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => WorkQuizScreen(
-          quizSummary: () => _quiz.menuText(quizDay(DateTime.now())),
-          onQuiz: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => QuizHomeScreen(store: _quiz, bank: _bank),
-              )),
-          onLaw: (l) => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => RuralQuizHomeScreen(store: _laws[l.group]!, bank: () => _loadLaw(l)),
-              )),
-        ),
       ));
   }
 
@@ -1280,7 +1265,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         permSummary: _permSummary,
         permAlert: () => permAlertOf(_perms),
         onLab: _openLab,
-        onReceipt: _openReceipt,
         // 메뉴에 그대로 있고, 결과(스낵바·업데이트 창)도 메뉴 위에서
         onUpdate: isStoreChannel ? _checkStoreUpdate : () => _checkUpdate(manual: true),
         counts: () => (
