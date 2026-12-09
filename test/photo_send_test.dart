@@ -245,9 +245,12 @@ void main() {
       await tester.tap(find.text(kPhotoEmptyText));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('photo_thumb_0')), findsNothing);
-      // 메일 칸이 고르기 버튼보다 위
+      // 메일 칸이 맨 위, 찍기·고르기 버튼은 빈 칸 아래 (2.3.5)
       expect(tester.getTopLeft(find.byKey(const ValueKey('mail_field'))).dy,
+          lessThan(tester.getTopLeft(find.text(kPhotoEmptyText)).dy));
+      expect(tester.getTopLeft(find.text(kPhotoEmptyText)).dy,
           lessThan(tester.getTopLeft(find.byKey(const ValueKey('photo_pick'))).dy));
+      expect(find.text('사진 찍기 · 고르기'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('photo_pick')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('photo_send')));

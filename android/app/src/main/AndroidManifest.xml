@@ -126,5 +126,9 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="mailto" />
         </intent>
+        <!-- 현장사진 압축 (2.3.5): 고르기 창에 카메라를 같이 띄우려고 카메라 앱 찾기 (CAMERA 권한은 선언하지 않음) -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
     </queries>
 </manifest>

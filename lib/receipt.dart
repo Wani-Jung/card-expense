@@ -131,7 +131,7 @@ String receiptMailSubject(DateTime d) => '영수증 ${receiptStamp(d)}';
 
 /// 저장 값: 받는 메일·서명 위치. 서명 이미지는 앱 전용 폴더의 파일([kSignFile])
 /// 빈 칸 안내 (사진 압축과 같은 말투·모양, 2.3.4)
-const kReceiptEmptyText = '고른 영수증이 여기에 보입니다';
+const kReceiptEmptyText = '찍은 영수증이 여기에 보입니다';
 
 class ReceiptStore {
   final SharedPreferences prefs;

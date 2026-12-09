@@ -18,7 +18,7 @@ import 'snack.dart';
 const kPhotoSendTitle = '현장사진 압축 (대용량메일 방지)';
 
 /// 빈 칸 안내 (영수증 보내기와 같은 말투·모양, 2.3.4)
-const kPhotoEmptyText = '고른 사진이 여기에 보입니다';
+const kPhotoEmptyText = '찍거나 고른 사진이 여기에 보입니다';
 
 /// 메일 한 통 용량 상한 (그 앱과 같은 18MB). 넘으면 여러 통으로 나눈다
 const kMaxMailBytes = 18 * 1024 * 1024;
@@ -333,19 +333,8 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
           // 받는 메일 (2.3.4, 예전 앱처럼 맨 위. 기본값 = 마지막에 보낸 주소, ▾ 로 최근 주소)
           MailRecipientField(prefs: widget.store.prefs, controller: _mailCtl, enabled: !busy),
           const SizedBox(height: 16),
-          // 사진 고르기 (그 앱의 '갤러리에서 사진 고르기')
-          SizedBox(
-            height: 52,
-            child: (_items.isEmpty ? FilledButton.icon : OutlinedButton.icon)(
-              key: const ValueKey('photo_pick'),
-              onPressed: busy ? null : _pick,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(_items.isEmpty ? '사진 고르기' : '사진 더 고르기', style: const TextStyle(fontSize: 16)),
-            ),
-          ),
-          const SizedBox(height: 16),
           if (_items.isEmpty && _working == 0)
-            // 빈 칸은 안내만 (2.3.4: 눌러서 고르기 없앰, 고르기는 위 버튼으로만)
+            // 빈 칸은 안내만 (2.3.4: 눌러서 고르기 없앰, 찍기·고르기는 아래 버튼으로만)
             const Card(
               margin: EdgeInsets.zero,
               child: SizedBox(
@@ -375,6 +364,19 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
           if (_items.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(keepWords('사진을 누르면 원본으로 바꾸거나 뺄 수 있습니다.'), style: const TextStyle(fontSize: 12, color: grey)),
+          ],
+          const SizedBox(height: 12),
+          // 사진 찍기 · 고르기 (2.3.5: 미리보기 칸 바로 아래 — 엄지가 닿게. 고르기 창에 카메라도 같이 뜸)
+          SizedBox(
+            height: 52,
+            child: (_items.isEmpty ? FilledButton.icon : OutlinedButton.icon)(
+              key: const ValueKey('photo_pick'),
+              onPressed: busy ? null : _pick,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(_items.isEmpty ? '사진 찍기 · 고르기' : '사진 더 찍기 · 고르기', style: const TextStyle(fontSize: 16)),
+            ),
+          ),
+          if (_items.isNotEmpty) ...[
             const SizedBox(height: 12),
             // 용량 요약 (그 앱의 '총 N장 선택됨 / 원본 용량 ➔ 전송 용량')
             Card(

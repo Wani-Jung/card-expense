@@ -34,8 +34,8 @@ void main() {
     expect(find.text('차량비/운영비 구분 관리'), findsOneWidget);
     expect(find.text('잔여 금액 확인'), findsOneWidget);
     expect(find.text('부가기능'), findsOneWidget);
-    expect(find.text('· 결제 영수증 보내기'), findsOneWidget);
-    expect(find.text('· 사진 용량 줄여 보내기'), findsOneWidget);
+    expect(find.text('· 결제 영수증 전송'), findsOneWidget);
+    expect(find.text('· 현장사진 압축 전송'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('feature_notice_close')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('feature_notice')), findsNothing);

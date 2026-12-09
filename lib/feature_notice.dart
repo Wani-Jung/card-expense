@@ -35,7 +35,14 @@ class FeatureNotice extends StatelessWidget {
               child: Text(n, style: const TextStyle(color: kOnInk, fontSize: 15, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text(t, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+            // 2.3.5: 줄바꿈 없이 한 줄 (좁으면 글자만 줄임)
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(t, maxLines: 1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              ),
+            ),
           ]),
         );
     Widget sub(String t) => Padding(
@@ -66,8 +73,8 @@ class FeatureNotice extends StatelessWidget {
               head('1', '차량비/운영비 구분 관리'),
               head('2', '잔여 금액 확인'),
               head('3', '부가기능'),
-              sub('결제 영수증 보내기'),
-              sub('사진 용량 줄여 보내기'),
+              sub('결제 영수증 전송'),
+              sub('현장사진 압축 전송'),
             ]),
           ),
         ]),

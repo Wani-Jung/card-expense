@@ -39,6 +39,7 @@ class MainActivity : FlutterActivity() {
 
     // 사진 고르기 결과를 기다리는 Flutter 쪽 응답 (2.2.12 사진 줄여 보내기)
     private var pickResult: MethodChannel.Result? = null
+    private var cameraFile: File? = null // 2.3.5: 고르기 창에서 카메라로 찍었을 때 저장할 곳 (cache/photos)
 
     // 알림 권한 요청 결과를 기다리는 Flutter 쪽 응답
     private var notificationResult: MethodChannel.Result? = null
@@ -276,7 +277,11 @@ class MainActivity : FlutterActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
-    /** 사진 여러 장 고르기: 갤러리 앱으로 (ACTION_GET_CONTENT + 여러 장). 권한 필요 없음 */
+    /**
+     * 사진 찍기 · 고르기: 갤러리 앱(ACTION_GET_CONTENT + 여러 장) 고르기 창에 카메라도 같이 (2.3.5).
+     * 카메라는 ACTION_IMAGE_CAPTURE 로 cache/photos/camera_*.jpg 에 바로 저장 (CAMERA 권한을 선언하지 않아 권한 필요 없음).
+     * 찍은 사진은 갤러리에 남지 않고 앱 캐시에만 있다가 하루 뒤 정리된다.
+     */
     private fun pickPhotos(result: MethodChannel.Result) {
         pickResult?.success(emptyList<String>())
         pickResult = OnceResult(result)
@@ -285,9 +290,28 @@ class MainActivity : FlutterActivity() {
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
+        val chooser = Intent.createChooser(pick, "사진 찍기 · 고르기")
+        try {
+            val dir = File(cacheDir, "photos").apply { mkdirs() }
+            val f = File(dir, "camera_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(this, "${packageName}.receipts", f)
+            val camera = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
+                clipData = android.content.ClipData.newRawUri("", uri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            if (camera.resolveActivity(packageManager) != null) {
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(camera))
+                cameraFile = f
+            } else {
+                cameraFile = null
+            }
+        } catch (_: Throwable) {
+            cameraFile = null // 카메라를 못 붙이면 고르기만
+        }
         try {
             @Suppress("DEPRECATION")
-            startActivityForResult(Intent.createChooser(pick, "사진 고르기"), REQUEST_PICK)
+            startActivityForResult(chooser, REQUEST_PICK)
         } catch (e: Throwable) {
             pickResult?.error("PICK_FAILED", e.message, null)
             pickResult = null
@@ -371,7 +395,12 @@ class MainActivity : FlutterActivity() {
             val r = pickResult ?: return
             pickResult = null
             val uris = ArrayList<String>()
-            if (resultCode == RESULT_OK && data != null) {
+            val cam = cameraFile
+            cameraFile = null
+            if (resultCode == RESULT_OK && cam != null && cam.length() > 0) {
+                // 카메라로 찍음 (결과 data 는 비어 있거나 우리가 넘긴 주소)
+                uris.add(FileProvider.getUriForFile(this, "${packageName}.receipts", cam).toString())
+            } else if (resultCode == RESULT_OK && data != null) {
                 val clip = data.clipData
                 if (clip != null) {
                     for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { uris.add(it.toString()) }
@@ -379,6 +408,7 @@ class MainActivity : FlutterActivity() {
                     data.data?.let { uris.add(it.toString()) }
                 }
             }
+            if (cam != null && cam.length() == 0L) cam.delete()
             r.success(uris)
             return
         }
