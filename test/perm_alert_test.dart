@@ -72,13 +72,13 @@ void main() {
   testWidgets('알림 감지만 꺼짐: 경고 없음, 메뉴 설명은 시스템 권한 그대로', (tester) async {
     await pumpHome(tester, smsGranted: true, listener: false);
     expect(find.byType(PermAlertBadge), findsNothing);
-    expect(find.text('문자 읽기 켜짐 · 알림 감지 꺼짐'), findsOneWidget);
+    expect(find.text('문자 읽기 ON · 알림 감지 OFF'), findsOneWidget);
   });
 
   testWidgets('예전에 앱에서 문자 읽기를 꺼 뒀어도(use_sms_v1=false) 권한이 있으면 켜짐으로', (tester) async {
     await pumpHome(tester, smsGranted: true, oldUseSmsOff: true);
     expect(find.byType(PermAlertBadge), findsNothing);
-    expect(find.text('문자 읽기 켜짐 · 알림 감지 켜짐'), findsOneWidget);
+    expect(find.text('문자 읽기 ON · 알림 감지 ON'), findsOneWidget);
   });
 
   testWidgets('권한 설정에서 휴대폰 설정으로 나갔다가 앱이 다시 켜지면(권한 끄면 종료됨) 권한 설정 화면으로', (tester) async {

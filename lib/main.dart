@@ -18,6 +18,7 @@ import 'ignored_screen.dart';
 import 'disclosure.dart';
 import 'import_screen.dart';
 import 'ingest.dart';
+import 'addon_sheet.dart';
 import 'lab_screen.dart';
 import 'layout.dart';
 import 'menu_screen.dart';
@@ -111,8 +112,10 @@ ThemeData buildTheme() {
       side: const BorderSide(color: Color(0xFFDDE0E4)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     )),
+    // 2.2.12: 켜진 스위치는 초록 (사용자: 권한 설정에서 켜짐이 검정이라 안 보임). 차량비 초록과 같은 색
     switchTheme: SwitchThemeData(
-      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? kInk : const Color(0xFFC4C8CD)),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? kSwitchOn : null),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? kSwitchOn : const Color(0xFFC4C8CD)),
     ),
   );
 }
@@ -1213,6 +1216,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
       ));
   }
 
+  /// 메인 왼쪽 위 '부가기능' 판 (2.2.12). 메뉴의 같은 항목도 그대로 둔다
+  Future<void> _openAddons() => showAddonSheet(context, [
+        AddonItem(Icons.forward_to_inbox_outlined, kReceiptTitle, _openReceipt),
+        AddonItem(Icons.lightbulb_outline, kWorkQuizTitle, _openWorkQuiz),
+      ]);
+
+  /// 부가기능 > 업무 Quiz: 실험실을 거치지 않고 바로 퀴즈 목록
+  Future<void> _openWorkQuiz() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => WorkQuizScreen(
+          quizSummary: () => _quiz.menuText(quizDay(DateTime.now())),
+          onQuiz: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => QuizHomeScreen(store: _quiz, bank: _bank),
+              )),
+          onLaw: (l) => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => RuralQuizHomeScreen(store: _laws[l.group]!, bank: () => _loadLaw(l)),
+              )),
+        ),
+      ));
+  }
+
   /// 애니메이션 없는 화면 전환 (권한 설정으로 돌아올 때)
   static Route<T> _instantRoute<T>(Widget page) => PageRouteBuilder<T>(
         pageBuilder: (_, _, _) => page,
@@ -1400,9 +1424,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   }
 
   /// 메뉴 '권한 설정' 설명 (2.1.7): "문자 읽기 켜짐 · 알림 감지 꺼짐" — 시스템 권한 그대로, 문자 읽기가 먼저
+  // 2.2.12: '문자 읽기 ON · 알림 감지 OFF' (사용자)
   String _permSummary() => [
-        '문자 읽기 ${_perms.sms == true ? '켜짐' : '꺼짐'}',
-        '알림 감지 ${_perms.listener ? '켜짐' : '꺼짐'}',
+        '문자 읽기 ${_perms.sms == true ? 'ON' : 'OFF'}',
+        '알림 감지 ${_perms.listener ? 'ON' : 'OFF'}',
       ].join(' · ');
 
 
@@ -1488,6 +1513,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         centerTitle: true,
         // 2.2.12: 제목 옆 카드번호 끝 4자리 표시는 뺌 (사용자)
         title: const Text(kAppName),
+        // 2.2.12: 왼쪽 위 '부가 / 기능' 버튼 → 부가기능 판 (영수증 보내기·업무 Quiz, 앞으로 하나씩 늘림)
+        leading: AddonButton(onTap: _openAddons),
         actions: [
           IconButton(icon: const Icon(Icons.settings_outlined), tooltip: '메뉴', onPressed: _openMenu),
         ],

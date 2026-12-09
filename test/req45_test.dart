@@ -147,7 +147,7 @@ void main() {
       expect((named('syncReminder').last.arguments as Map)['enabled'], isTrue);
     });
 
-    testWidgets('켤 때 권한 거부 → OFF + 안내 한 줄', (tester) async {
+    testWidgets('켤 때 권한 거부 → OFF + 휴대폰 설정 열기 (2.2.12: 안내 줄 없음)', (tester) async {
       permissionResult = false;
       final store = await pumpHome(tester, basePrefs([], {'notif_asked_v1': true, 'remind_unclassified_v1': false}));
       await openManage(tester);
@@ -155,7 +155,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.remindOn, isFalse);
       expect(remindSwitch(tester).value, isFalse);
-      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있어요'), findsOneWidget);
+      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있어요'), findsNothing);
+      // 방금 권한 창에서 거부한 거라 설정 화면은 안 연다. 막힌 걸 알고 다시 켜면 설정으로
+      expect(named('openAppSettings'), isEmpty);
+      await tester.tap(find.descendant(of: find.widgetWithText(ListTile, '미분류 알림 받기'), matching: find.byType(Switch)));
+      await tester.pumpAndSettle();
+      expect(named('openAppSettings'), hasLength(1));
       expect((named('syncReminder').last.arguments as Map)['enabled'], isFalse);
     });
 

@@ -1,0 +1,65 @@
+import 'package:card_expense/expense.dart';
+import 'package:card_expense/flavor.dart';
+import 'package:card_expense/lab_screen.dart';
+import 'package:card_expense/main.dart';
+import 'package:card_expense/quiz.dart';
+import 'package:card_expense/receipt.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 2.2.12: 메인 왼쪽 위 '부가 / 기능' 버튼 → 부가기능 판(영수증 보내기·업무 Quiz). 제목은 앱 이름만 가운데.
+void main() {
+  Future<void> pumpHome(WidgetTester tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('card_expense/native'),
+      (call) async => call.method == 'permissionStatus' ? {'listener': true, 'sms': true, 'smsBlocked': false} : null,
+    );
+    SharedPreferences.setMockInitialValues({
+      'card_digits': '0000',
+      'sender_number': '1588-1600',
+      'update_checked_at': DateTime.now().millisecondsSinceEpoch,
+      'quiz_last_day_v1': quizDay(DateTime.now()),
+    });
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = await Store.open();
+    await tester.pumpWidget(CardExpenseApp(store: store));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('제목은 앱 이름만, 카드번호 없음', (tester) async {
+    await pumpHome(tester);
+    expect(find.text(kAppName), findsOneWidget);
+    expect(find.textContaining('0000'), findsNothing);
+  });
+
+  testWidgets('부가기능 버튼은 왼쪽 위, 두 줄 글자', (tester) async {
+    await pumpHome(tester);
+    final btn = find.byKey(const ValueKey('addon_button'));
+    expect(btn, findsOneWidget);
+    expect(find.text('부가\n기능'), findsOneWidget);
+    expect(tester.getCenter(btn).dx, lessThan(tester.getCenter(find.text(kAppName)).dx));
+  });
+
+  testWidgets('누르면 판 → 영수증 보내기 화면', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const ValueKey('addon_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('부가기능'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('addon_$kReceiptTitle')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReceiptScreen), findsOneWidget);
+  });
+
+  testWidgets('판 → 업무 Quiz 목록 바로', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const ValueKey('addon_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('addon_$kWorkQuizTitle')));
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkQuizScreen), findsOneWidget);
+  });
+}

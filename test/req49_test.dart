@@ -81,7 +81,7 @@ void main() {
       await tester.tap(find.byTooltip('메뉴'));
       await tester.pumpAndSettle();
       expect(find.text('실험실'), findsOneWidget);
-      expect(find.text('업무 Quiz'), findsOneWidget);
+      expect(find.text('업무 Quiz'), findsNothing); // 2.2.12: 메뉴 설명 최소화 (실험실 설명 없음)
     });
   });
 }

@@ -10,6 +10,8 @@ const kOnInk = Colors.white;
 
 /// 화면 바탕 연회색 (2.2.11, 흰 카드가 테두리 없이 떠 보이게)
 const kPageBg = Color(0xFFF2F3F5);
+/// 켜진 스위치 색 (2.2.12, 권한 설정 '켜짐' 글자와 같은 초록)
+const kSwitchOn = Color(0xFF1E8E3E);
 
 /// 문자 권한이 없을 때 메뉴 '권한 설정'·권한 설정 '문자 읽기'에 붙이는 노란 느낌표 (2.1.1)
 const kPermAlert = Color(0xFFF0A500); // 경고라 2.2.11 에도 노랑 그대로

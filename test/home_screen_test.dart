@@ -167,9 +167,9 @@ void main() {
     await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('메뉴'), findsOneWidget);
-    expect(find.text('업무 Quiz'), findsOneWidget);
+    expect(find.text('업무 Quiz'), findsNothing); // 2.2.12: 메뉴 설명 최소화 (실험실 설명 없음)
     expect(find.text('카드 0000 · 발신 1588-1600'), findsOneWidget);
-    expect(find.text('문자 읽기 꺼짐 · 알림 감지 꺼짐'), findsOneWidget); // 2.1.7: 시스템 권한 그대로, 문자 읽기 먼저
+    expect(find.text('문자 읽기 OFF · 알림 감지 OFF'), findsOneWidget); // 2.1.7: 시스템 권한 그대로, 문자 읽기 먼저
 
     // 확인 필요 0건이면 결제내역은 접힌 채 시작
     expect(find.text('미분류 내역'), findsNothing);
@@ -207,7 +207,7 @@ void main() {
     expect(find.text('앱에서 사용'), findsNothing);
     await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
-    expect(find.text('문자 읽기 꺼짐 · 알림 감지 꺼짐'), findsOneWidget);
+    expect(find.text('문자 읽기 OFF · 알림 감지 OFF'), findsOneWidget);
   });
 
   testWidgets('무시한 내역에서 차량비 고르면 같은 업체 무시·대기 건 일괄 정리, 되돌리기', (tester) async {

@@ -183,13 +183,16 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
     );
 
-    Widget item(IconData? icon, String title, String subtitle, VoidCallback? onTap, {Widget? trailing, Widget? leading}) =>
+    Widget item(IconData? icon, String title, String? subtitle, VoidCallback? onTap, {Widget? trailing, Widget? leading}) =>
         ListTile(
       dense: true,
       visualDensity: const VisualDensity(vertical: -1),
       leading: leading ?? Icon(icon),
       title: Text(title, style: const TextStyle(fontSize: 16)),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+      // 2.2.12: 설명은 꼭 필요한 항목(카드·권한·버전)만 (사용자: 부연설명 최소화)
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
       trailing: trailing,
       onTap: onTap,
     );
@@ -221,7 +224,7 @@ class _MenuScreenState extends State<MenuScreen> {
           item(
             Icons.receipt_long_outlined,
             '결제내역',
-            '불러오기 · 붙여넣기 · 미분류 · 확인 필요',
+            null,
             () => _toggle('records'),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -247,45 +250,23 @@ class _MenuScreenState extends State<MenuScreen> {
               trailing: Switch(
                 value: w.remindOn(),
                 onChanged: (v) async {
+                  // 2.2.12: 아래 안내 줄은 뺐다. 휴대폰 설정에서 알림이 막혀 있으면 켤 때 설정 화면으로
+                  final blocked = w.remindBlocked();
                   await w.onRemind(v);
+                  if (v && blocked && !w.remindOn()) await Native.openAppSettings();
                   if (mounted) setState(() {});
                 },
               ),
             ),
-            if (w.remindBlocked())
-              ColoredBox(
-                color: _subBg,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 56, right: 8),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          '휴대폰 설정에서 알림을 허용해야 받을 수 있어요',
-                          style: TextStyle(fontSize: 12, color: Color(0xFF5F6368)),
-                        ),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          textStyle: const TextStyle(fontSize: 12),
-                        ),
-                        onPressed: Native.openAppSettings,
-                        child: const Text('설정 열기'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
           ],
           // 결제 영수증 보내기 (2.2.10): 결제내역과 등록 업체 사이 메뉴 항목 하나 (2.2.9 엔 결제내역 펼침 안)
           if (w.onReceipt != null) ...[
             line,
-            item(Icons.forward_to_inbox_outlined, kReceiptTitle, '영수증을 찍어 서명을 얹고 메일로 보내요',
+            item(Icons.forward_to_inbox_outlined, kReceiptTitle, null,
                 openThen(w.onReceipt!)),
           ],
           line,
-          item(Icons.storefront,'등록 업체·추천 키워드', '가맹점 이름으로 차량비/운영비를 추천해요', openThen(w.onVendors)),
+          item(Icons.storefront,'등록 업체·추천 키워드', null, openThen(w.onVendors)),
           line,
           item(Icons.credit_card, '카드 문자 설정', w.cardSummary(), openThen(w.onSettings)),
           line,
@@ -295,7 +276,7 @@ class _MenuScreenState extends State<MenuScreen> {
           item(
             Icons.science_outlined,
             '실험실',
-            '업무 Quiz',
+            null,
             openThen(w.onLab),
           ),
           line,
