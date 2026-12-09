@@ -70,7 +70,7 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.05,
+            childAspectRatio: 0.95,
             children: [
               for (final it in items)
                 Material(
@@ -87,13 +87,7 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
                         children: [
                           Icon(it.icon, size: 28, color: kInk),
                           const SizedBox(height: 8),
-                          Text(
-                            // 괄호 설명은 다음 줄로 ('사진 압축하여 전송' / '(대용량메일 방지)')
-                            keepWords(it.title.replaceAll(' (', '\n(')),
-                            textAlign: TextAlign.center,
-                            maxLines: 3,
-                            style: const TextStyle(fontSize: 13, color: kInk, height: 1.2),
-                          ),
+                          ..._tileTitle(it.title),
                         ],
                       ),
                     ),
@@ -105,4 +99,28 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
       ),
     ),
   );
+}
+
+/// 타일 글자: 괄호 설명은 다음 줄에 작게 한 줄로 ('현장사진 압축' / '(대용량메일 방지)', 2.3.3 — 길어서 잘리던 것)
+List<Widget> _tileTitle(String title) {
+  final i = title.indexOf(' (');
+  final head = i < 0 ? title : title.substring(0, i);
+  final sub = i < 0 ? null : title.substring(i + 1);
+  return [
+    Text(
+      keepWords(head),
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 13, color: kInk, height: 1.2),
+    ),
+    if (sub != null)
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(sub, maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+        ),
+      ),
+  ];
 }

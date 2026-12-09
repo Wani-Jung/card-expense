@@ -69,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ReceiptScreen), findsNothing);
     expect(find.byKey(const ValueKey('addon_$kPhotoSendTitle')), findsOneWidget);
-    // 사진 압축하여 전송도 같고, 판에는 업무 Quiz 없음 (실험실에만, 2.3.2)
+    // 사진 압축도 같고, 판에는 업무 Quiz 없음 (실험실에만, 2.3.2)
     expect(find.byKey(const ValueKey('addon_$kWorkQuizTitle')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('addon_$kPhotoSendTitle')));
     await tester.pumpAndSettle();
@@ -79,7 +79,7 @@ void main() {
     expect(find.byKey(const ValueKey('addon_$kReceiptTitle')), findsOneWidget);
   });
 
-  testWidgets('갤러리 공유로 사진이 오면 사진 압축하여 전송 화면이 바로 열림', (tester) async {
+  testWidgets('갤러리 공유로 사진이 오면 사진 압축 화면이 바로 열림', (tester) async {
     await pumpHome(tester, sharedPhotos: ['content://media/1']);
     await tester.pumpAndSettle();
     expect(find.byType(PhotoSendScreen), findsOneWidget);
@@ -99,5 +99,30 @@ void main() {
     expect(h('결제내역'), h('권한 설정'));
     expect(h('실험실'), h('카드 문자 설정'));
     expect(h('실험실'), kMenuItemHeight);
+  });
+
+  testWidgets('메뉴: 결제내역을 펼친 채 뒤로가기 → 먼저 접히고, 한 번 더 → 메인', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('결제내역'));
+    await tester.pumpAndSettle();
+    expect(find.text('문자 붙여넣기'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('문자 붙여넣기'), findsNothing);
+    expect(find.text('메뉴'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('메뉴'), findsNothing);
+  });
+
+  testWidgets('사진 타일: 이름 한 줄 + 괄호 설명은 아래 작게, 잘리지 않음', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const ValueKey('addon_button')));
+    await tester.pumpAndSettle();
+    expect(kPhotoSendTitle, '현장사진 압축 (대용량메일 방지)');
+    expect(find.text('(대용량메일 방지)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -224,7 +224,13 @@ class _MenuScreenState extends State<MenuScreen> {
 
     final c = w.counts();
 
-    return Scaffold(
+    // 펼친 항목이 있으면 뒤로가기는 먼저 접기만 (2.3.3 사용자 요청)
+    return PopScope(
+      canPop: _expanded == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _expanded = null);
+      },
+      child: Scaffold(
       appBar: AppBar(title: const Text('메뉴')),
       body: ListView(
         padding: EdgeInsets.only(bottom: listBottomPad(context)),
@@ -318,6 +324,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }
