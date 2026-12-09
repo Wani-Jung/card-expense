@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:card_expense/expense.dart';
 import 'package:card_expense/flavor.dart';
 import 'package:card_expense/lab_screen.dart';
 import 'package:card_expense/main.dart';
+import 'package:card_expense/photo_send.dart';
 import 'package:card_expense/quiz.dart';
 import 'package:card_expense/receipt.dart';
 import 'package:flutter/material.dart';
@@ -11,10 +14,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 2.2.12: 메인 왼쪽 위 '부가 / 기능' 버튼 → 부가기능 판(영수증 보내기·업무 Quiz). 제목은 앱 이름만 가운데.
 void main() {
-  Future<void> pumpHome(WidgetTester tester) async {
+  Future<void> pumpHome(WidgetTester tester, {List<String> sharedPhotos = const []}) async {
+    var photos = [...sharedPhotos];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('card_expense/native'),
-      (call) async => call.method == 'permissionStatus' ? {'listener': true, 'sms': true, 'smsBlocked': false} : null,
+      (call) async {
+        if (call.method == 'permissionStatus') return {'listener': true, 'sms': true, 'smsBlocked': false};
+        if (call.method == 'takeSharedPhotos') {
+          final out = photos;
+          photos = [];
+          return out;
+        }
+        return null;
+      },
     );
     SharedPreferences.setMockInitialValues({
       'card_digits': '0000',
@@ -61,5 +73,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('addon_$kWorkQuizTitle')));
     await tester.pumpAndSettle();
     expect(find.byType(WorkQuizScreen), findsOneWidget);
+  });
+
+  testWidgets('갤러리 공유로 사진이 오면 사진 줄여 보내기 화면이 바로 열림', (tester) async {
+    await pumpHome(tester, sharedPhotos: ['content://media/1']);
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoSendScreen), findsOneWidget);
+  });
+
+  test('공유 목록 이름은 기능 이름, 사진만 받음', () {
+    final m = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(m, contains('android:label="사진 줄여 보내기"'));
+    expect(RegExp(r'<data android:mimeType="image/\*" />').allMatches(m).length, 2);
   });
 }

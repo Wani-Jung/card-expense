@@ -25,6 +25,9 @@ class MainActivity : FlutterActivity() {
     // 메시지 앱에서 공유받은 문자. Flutter 가 takeShared 로 가져간다.
     private val shared = ArrayList<String>()
 
+    // 갤러리에서 공유받은 사진(content uri). Flutter 가 takeSharedPhotos 로 가져간다 (2.2.12)
+    private val sharedPhotos = ArrayList<String>()
+
     // 미분류 알림을 눌러 열 화면. Flutter 가 takeOpenTarget 으로 가져간다.
     private var openTarget: String? = null
 
@@ -42,6 +45,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        collectSharedPhotos(intent)
         collectShared(intent)
         collectOpenTarget(intent)
     }
@@ -55,6 +59,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (collectSharedPhotos(intent)) channel?.invokeMethod("onSharedPhotos", null)
         if (collectShared(intent)) channel?.invokeMethod("onShared", null)
         if (collectOpenTarget(intent)) channel?.invokeMethod("openTarget", null)
     }
@@ -66,6 +71,21 @@ class MainActivity : FlutterActivity() {
         intent.removeExtra(UnclassifiedReminder.EXTRA_OPEN)
         openTarget = target
         return true
+    }
+
+    /** 사진 공유(image 타입)면 사진 목록으로 받고 인텐트를 비운다. 글자 공유는 [collectShared] 가 그대로 처리 */
+    private fun collectSharedPhotos(intent: Intent?): Boolean {
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        if (intent.type?.startsWith("image/") != true) return false
+        @Suppress("DEPRECATION")
+        val uris: List<Uri> = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+            Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+            else -> return false
+        }
+        intent.action = null
+        sharedPhotos.addAll(uris.map { it.toString() })
+        return uris.isNotEmpty()
     }
 
     private fun collectShared(intent: Intent?): Boolean {
@@ -164,6 +184,10 @@ class MainActivity : FlutterActivity() {
                 }
                 // 부가기능 > 사진 줄여 보내기 (2.2.12): 고르기 → 줄이기 → 메일 앱
                 "pickPhotos" -> pickPhotos(result)
+                "takeSharedPhotos" -> {
+                    result.success(ArrayList(sharedPhotos))
+                    sharedPhotos.clear()
+                }
                 "shrinkPhotos" -> {
                     val uris = call.argument<List<String>>("uris").orEmpty().map { Uri.parse(it) }
                     thread {

@@ -52,6 +52,24 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- 부가기능 > 사진 줄여 보내기 (2.2.12): 갤러리에서 사진 선택 → 공유 → '사진 줄여 보내기'.
+             공유 목록에 앱 이름 대신 기능 이름이 보이게 별칭으로 둔다. 실제로 열리는 건 MainActivity -->
+        <activity-alias
+            android:name=".PhotoShareTarget"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="사진 줄여 보내기">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
         <service
             android:name=".CardNotificationListener"
             android:exported="true"

@@ -139,9 +139,13 @@ class PhotoSendScreen extends StatefulWidget {
       sendMail;
   final DateTime Function() now;
 
+  /// 갤러리에서 공유받아 열었을 때 바로 줄일 사진 (2.2.12)
+  final List<String> initialUris;
+
   const PhotoSendScreen({
     super.key,
     required this.store,
+    this.initialUris = const [],
     this.pick = Native.pickPhotos,
     this.shrink = Native.shrinkPhotos,
     this.copyOriginal = Native.copyOriginalPhoto,
@@ -164,6 +168,14 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(appSnackBar(content: Text(m)));
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialUris.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => add(widget.initialUris));
+    }
+  }
+
   Future<void> _pick() async {
     if (_working > 0 || _sending) return;
     List<String> uris;
@@ -173,6 +185,11 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
       if (mounted) _toast('사진을 고를 수 없습니다');
       return;
     }
+    await add(uris);
+  }
+
+  /// 사진을 줄여서 목록에 더한다 (고르기·공유받기 공용)
+  Future<void> add(List<String> uris) async {
     if (uris.isEmpty || !mounted) return;
     setState(() => _working = uris.length);
     try {

@@ -427,6 +427,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     Native.setHandler((method) async {
       if (method == 'onNewSms') await _drain();
       if (method == 'onShared') await _takeShared();
+      if (method == 'onSharedPhotos') await _takeSharedPhotos();
       if (method == 'permissionsChanged') {
         await _refreshPerms();
         await _catchUpInbox();
@@ -628,6 +629,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     await _refreshPerms(); // 먼저: _drain 이 문자 권한을 본다
     await _drain();
     await _takeShared();
+    await _takeSharedPhotos();
     await _refreshNotif();
     await _catchUpInbox();
     await _checkImportHint();
@@ -779,6 +781,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     final raws = await Native.drainInbox();
     // 2.1.7: 문자 권한이 없으면 알림 감지로 잡힌 것도 넣지 않는다(버림). 네이티브도 막지만, 권한을 끄기 전에 쌓인 것까지
     if (raws.isNotEmpty && _perms.sms == true) await _ingest(raws, requireCard: false);
+  }
+
+  /// 갤러리에서 '공유 → 사진 줄여 보내기' (2.2.12): 떠 있던 화면을 닫고 사진 화면을 열어 바로 줄인다
+  Future<void> _takeSharedPhotos() async {
+    final uris = await Native.takeSharedPhotos();
+    if (uris.isEmpty || !mounted) return;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    unawaited(Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PhotoSendScreen(store: PhotoStore(widget.store.prefs), initialUris: uris),
+    )));
   }
 
   Future<void> _takeShared() async {

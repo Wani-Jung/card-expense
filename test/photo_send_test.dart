@@ -72,6 +72,7 @@ void main() {
       WidgetTester tester, {
       Map<String, Object> prefs = const {},
       List<Map<String, Object?>>? shrinkResult,
+      List<String> initialUris = const [],
     }) async {
       SharedPreferences.setMockInitialValues(prefs);
       final p = await SharedPreferences.getInstance();
@@ -101,6 +102,7 @@ void main() {
                 return true;
               },
               now: () => DateTime(2026, 12, 9),
+              initialUris: initialUris,
             ),
           ),
         ),
@@ -182,6 +184,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(r.sent.last['subject'], '사진 2026.12.09 (1장, 2/2)');
       expect(find.text('2통을 모두 메일 앱으로 넘겼습니다'), findsOneWidget);
+    });
+
+    testWidgets('갤러리에서 공유받아 열면 고르기 없이 바로 줄여 담는다', (tester) async {
+      await pump(tester, initialUris: ['content://a', 'content://b', 'content://c']);
+      expect(find.byKey(const ValueKey('photo_thumb_0')), findsOneWidget);
+      expect(find.text('총 2장'), findsOneWidget);
     });
 
     testWidgets('받는 메일이 없으면 보낼 때 묻는다', (tester) async {

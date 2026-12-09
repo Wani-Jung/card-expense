@@ -147,6 +147,10 @@ class Native {
   static Future<List<String>> pickPhotos() async =>
       (await _ch.invokeMethod<List<Object?>>('pickPhotos'))?.whereType<String>().toList() ?? const [];
 
+  /// 갤러리에서 '공유 → 사진 줄여 보내기'로 받은 사진 (가져가면 비움)
+  static Future<List<String>> takeSharedPhotos() async =>
+      (await _ch.invokeMethod<List<Object?>>('takeSharedPhotos'))?.whereType<String>().toList() ?? const [];
+
   /// 고른 사진을 긴 변 1280·품질 60 JPEG 로 (네이티브 [PhotoShrink]). 사진마다 map 하나, 실패는 'error'
   static Future<List<Map<String, Object?>>> shrinkPhotos(List<String> uris) async =>
       (await _ch.invokeMethod<List<Object?>>('shrinkPhotos', {'uris': uris}))
