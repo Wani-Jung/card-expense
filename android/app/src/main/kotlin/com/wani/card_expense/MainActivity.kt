@@ -213,6 +213,18 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "zipPhotos" -> {
+                    val paths = call.argument<List<String>>("paths") ?: emptyList()
+                    val name = call.argument<String>("name") ?: "photos.zip"
+                    thread {
+                        try {
+                            val path = PhotoShrink.zip(this, paths, name)
+                            runOnUiThread { result.success(path) }
+                        } catch (e: Throwable) {
+                            runOnUiThread { result.error("ZIP_FAILED", e.message, null) }
+                        }
+                    }
+                }
                 "sendFilesMail" -> {
                     val ok = sendMail(
                         call.argument<List<String>>("paths").orEmpty(),

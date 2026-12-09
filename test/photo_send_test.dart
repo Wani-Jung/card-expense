@@ -98,8 +98,12 @@ void main() {
                 return '${tmp.path}/original_$base.jpg';
               },
               sendMail: ({required paths, required to, required subject, body, mime = 'image/*'}) async {
-                sent.add({'paths': paths, 'to': to, 'subject': subject, 'body': body});
+                sent.add({'paths': paths, 'to': to, 'subject': subject, 'body': body, 'mime': mime});
                 return true;
+              },
+              zip: (paths, name) async {
+                copied.add('zip:${paths.length}');
+                return '${tmp.path}/$name';
               },
               now: () => DateTime(2026, 12, 9),
               initialUris: initialUris,
@@ -190,6 +194,44 @@ void main() {
       await pump(tester, initialUris: ['content://a', 'content://b', 'content://c']);
       expect(find.byKey(const ValueKey('photo_thumb_0')), findsOneWidget);
       expect(find.text('총 2장'), findsOneWidget);
+    });
+
+    testWidgets('ZIP 스위치를 켜면 2장 이상은 압축파일 하나로, 선택은 저장', (tester) async {
+      final r = await pump(tester, prefs: {'receipt_mail_v1': 'me@company.com'});
+      await tester.tap(find.byKey(const ValueKey('photo_pick')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_zip')));
+      await tester.tap(find.byKey(const ValueKey('photo_zip')));
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('photo_zip_v1'), isTrue);
+      expect(find.text('사진이 1장이면 그대로 보냅니다'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_send')));
+      await tester.tap(find.byKey(const ValueKey('photo_send')));
+      await tester.pumpAndSettle();
+      expect(r.copied, ['zip:2']);
+      expect(r.sent.single['paths'], ['${tmp.path}/photos_20261209.zip']);
+      expect(r.sent.single['mime'], 'application/zip');
+      expect(r.sent.single['body'] as String, contains('- 압축파일: photos_20261209.zip 하나로 묶음'));
+      expect(photoZipName(DateTime(2026, 12, 9), part: 2, parts: 3), 'photos_20261209_2.zip');
+    });
+
+    testWidgets('ZIP 이 켜져 있어도 1장이면 사진 그대로', (tester) async {
+      final r = await pump(tester, prefs: {'receipt_mail_v1': 'me@company.com', 'photo_zip_v1': true}, initialUris: ['content://a']);
+      // 기본 shrink 결과(2장)에서 한 장 빼기
+      await tester.tap(find.byKey(const ValueKey('photo_thumb_1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('빼기'));
+      await tester.pumpAndSettle();
+      if (find.text('닫기').evaluate().isNotEmpty) {
+        await tester.tap(find.text('닫기'));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_send')));
+      await tester.tap(find.byKey(const ValueKey('photo_send')));
+      await tester.pumpAndSettle();
+      expect(r.copied, isEmpty);
+      expect(r.sent.single['mime'], 'image/*');
     });
 
     testWidgets('받는 메일이 없으면 보낼 때 묻는다', (tester) async {

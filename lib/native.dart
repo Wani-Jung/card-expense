@@ -162,6 +162,10 @@ class Native {
   static Future<String?> copyOriginalPhoto(String uri, String base) =>
       _ch.invokeMethod<String>('copyOriginalPhoto', {'uri': uri, 'base': base});
 
+  /// 사진 파일들을 ZIP 하나로 묶어 그 경로 (2.3.1)
+  static Future<String?> zipPhotos(List<String> paths, String name) =>
+      _ch.invokeMethod<String>('zipPhotos', {'paths': paths, 'name': name});
+
   /// 파일 여러 개를 메일 앱으로 (받는 사람·제목·본문·첨부). 열었으면 true
   static Future<bool> sendFilesMail({
     required List<String> paths,

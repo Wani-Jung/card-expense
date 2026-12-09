@@ -86,4 +86,13 @@ void main() {
     expect(m, contains('android:label="사진 줄여 보내기"'));
     expect(RegExp(r'<data android:mimeType="image/\*" />').allMatches(m).length, 2);
   });
+
+  testWidgets('메뉴: 설명 있는 항목과 없는 항목 높이가 같다', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await tester.pumpAndSettle();
+    double h(String t) => tester.getSize(find.ancestor(of: find.text(t), matching: find.byType(Container)).first).height;
+    expect(h('결제내역'), h('권한 설정'));
+    expect(h('실험실'), h('카드 문자 설정'));
+  });
 }

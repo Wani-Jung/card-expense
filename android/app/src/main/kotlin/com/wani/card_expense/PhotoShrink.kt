@@ -16,6 +16,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /**
  * 부가기능 > 사진 줄여 보내기 (2.2.12). 예전 개인 앱(v2.0.0)의 줄이는 방식을 그대로 옮겼다:
@@ -95,6 +98,25 @@ object PhotoShrink {
     }
 
     /** 사용자가 '원본으로' 바꾼 사진: 원본을 우리 폴더로 복사 (이름 original_촬영일시.확장자) */
+    /** 사진 여러 장을 ZIP 하나로 (예전 앱처럼 압축 없이 묶기만 — JPEG 는 더 안 줄어든다). 같은 이름은 _1 */
+    fun zip(context: Context, paths: List<String>, name: String): String {
+        val out = File(dir(context), name)
+        val used = HashSet<String>()
+        ZipOutputStream(out.outputStream().buffered()).use { z ->
+            z.setLevel(Deflater.NO_COMPRESSION)
+            for (p in paths) {
+                val f = File(p)
+                var n = f.name
+                var i = 1
+                while (!used.add(n)) n = f.nameWithoutExtension + "_" + (i++) + "." + f.extension
+                z.putNextEntry(ZipEntry(n))
+                f.inputStream().use { it.copyTo(z) }
+                z.closeEntry()
+            }
+        }
+        return out.absolutePath
+    }
+
     fun copyOriginal(context: Context, uri: Uri, base: String): String {
         val ext = extensionOf(context, uri)
         val f = File(dir(context), "original_$base.$ext")

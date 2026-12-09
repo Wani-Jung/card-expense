@@ -45,7 +45,16 @@ class PhotoStore {
   /// 받는 메일. 처음엔 영수증 보내기에 넣은 주소를 쓴다
   String get mail => prefs.getString('photo_mail_v1') ?? prefs.getString('receipt_mail_v1') ?? '';
   Future<void> setMail(String v) => prefs.setString('photo_mail_v1', v.trim());
+
+  /// 압축파일(ZIP)로 묶어 보내기 (2.3.1, 예전 앱의 ZIP 스위치). 기본 꺼짐
+  bool get zip => prefs.getBool('photo_zip_v1') ?? false;
+  Future<void> setZip(bool v) => prefs.setBool('photo_zip_v1', v);
 }
+
+/// ZIP 파일 이름: photos_20261209.zip, 나눠 보내면 photos_20261209_1.zip
+String photoZipName(DateTime d, {int part = 1, int parts = 1}) =>
+    'photos_${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}'
+    '${parts > 1 ? '_$part' : ''}.zip';
 
 /// 사진 한 장 (줄인 파일 + 원본 정보)
 class PhotoItem {
@@ -105,15 +114,16 @@ String photoMailSubject(DateTime d, int n, {int part = 1, int parts = 1}) =>
     '($n장${parts > 1 ? ', $part/$parts' : ''})';
 
 /// 메일 본문 요약 (그 앱의 '첨부파일 요약'을 줄임). [names] 는 실제 첨부 파일 이름(원본은 original_…)
-String photoMailBody(List<PhotoItem> items, List<String> names) {
+String photoMailBody(List<PhotoItem> items, List<String> names, {String? zipName}) {
   final orig = items.fold<int>(0, (s, e) => s + e.origSize);
   final send = items.fold<int>(0, (s, e) => s + e.sendSize);
   final b = StringBuffer()
     ..writeln('[첨부 사진 요약]')
     ..writeln('- 사진: ${items.length}장')
     ..writeln('- 원본 용량: ${fmtBytes(orig)}')
-    ..writeln('- 보내는 용량: ${fmtBytes(send)}')
-    ..writeln('----------------------------');
+    ..writeln('- 보내는 용량: ${fmtBytes(send)}');
+  if (zipName != null) b.writeln('- 압축파일: $zipName 하나로 묶음');
+  b.writeln('----------------------------');
   for (var i = 0; i < items.length; i++) {
     final e = items[i];
     final n = i < names.length ? names[i] : e.name;
@@ -135,6 +145,7 @@ class PhotoSendScreen extends StatefulWidget {
   final Future<List<String>> Function() pick;
   final Future<List<Map<String, Object?>>> Function(List<String>) shrink;
   final Future<String?> Function(String uri, String base) copyOriginal;
+  final Future<String?> Function(List<String> paths, String name) zip;
   final Future<bool> Function({required List<String> paths, required String to, required String subject, String? body, String mime})
       sendMail;
   final DateTime Function() now;
@@ -149,6 +160,7 @@ class PhotoSendScreen extends StatefulWidget {
     this.pick = Native.pickPhotos,
     this.shrink = Native.shrinkPhotos,
     this.copyOriginal = Native.copyOriginalPhoto,
+    this.zip = Native.zipPhotos,
     this.sendMail = Native.sendFilesMail,
     this.now = DateTime.now,
   });
@@ -265,12 +277,21 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
       }
       final names = paths.map((p) => p.split('/').last).toList();
       final now = widget.now();
+      // ZIP 은 2장 이상일 때만 (예전 앱처럼 1장이면 그냥 사진)
+      String? zipName;
+      var files = paths;
+      if (widget.store.zip && batch.length > 1) {
+        zipName = photoZipName(now, part: part, parts: parts);
+        final z = await widget.zip(paths, zipName);
+        if (z == null) throw StateError('zip');
+        files = [z];
+      }
       final ok = await widget.sendMail(
-        paths: paths,
+        paths: files,
         to: to,
         subject: photoMailSubject(now, batch.length, part: part, parts: parts),
-        body: photoMailBody(batch, names),
-        mime: 'image/*',
+        body: photoMailBody(batch, names, zipName: zipName),
+        mime: zipName != null ? 'application/zip' : 'image/*',
       );
       if (!mounted) return;
       if (!ok) {
@@ -288,7 +309,7 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
         Navigator.of(context).maybePop();
       }
     } catch (_) {
-      if (mounted) _toast('원본 사진을 읽지 못했습니다');
+      if (mounted) _toast('보낼 파일을 만들지 못했습니다');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -397,6 +418,25 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
                         ? '18MB가 넘어 메일 $parts통으로 나눕니다. $_sentMails통을 넘겼고 ${mails.length}통 남았습니다'
                         : '18MB가 넘어 메일 ${mails.length}통으로 나눠 보냅니다'),
                 ]),
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 압축파일로 묶기 (예전 앱의 'ZIP 으로 묶어서 보내기', 선택은 기기에 저장)
+            Card(
+              margin: EdgeInsets.zero,
+              child: SwitchListTile(
+                key: const ValueKey('photo_zip'),
+                value: widget.store.zip,
+                onChanged: busy
+                    ? null
+                    : (v) async {
+                        await widget.store.setZip(v);
+                        if (mounted) setState(() {});
+                      },
+                title: const Text('압축파일(ZIP)로 묶어 보내기', style: TextStyle(fontSize: 15)),
+                subtitle: widget.store.zip
+                    ? const Text('사진이 1장이면 그대로 보냅니다', style: TextStyle(fontSize: 12))
+                    : null,
               ),
             ),
           ] else if (_failed > 0)

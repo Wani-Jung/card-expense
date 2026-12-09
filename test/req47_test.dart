@@ -359,6 +359,7 @@ void main() {
         'update_checked_at': DateTime.now().millisecondsSinceEpoch,
         'quiz_last_day_v1': quizDay(DateTime.now()),
         'notif_asked_v1': true,
+        'feature_notice_v1': true, // 2.3.1 주요 기능 안내는 feature_notice_test 에서
         ...prefs,
       });
       final store = await Store.open();

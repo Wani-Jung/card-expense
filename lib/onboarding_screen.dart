@@ -46,6 +46,9 @@ class OnboardingScreen extends StatefulWidget {
   final Future<bool> Function(BuildContext context)? ensureSms;
   final DateTime Function()? clock;
 
+  /// 첫 화면이 뜬 뒤 한 번 (2.3.1: 앱 주요 기능 안내)
+  final Future<void> Function(BuildContext context)? intro;
+
   const OnboardingScreen({
     super.key,
     required this.firstRun,
@@ -60,6 +63,7 @@ class OnboardingScreen extends StatefulWidget {
     this.applyImport,
     this.ensureSms,
     this.clock,
+    this.intro,
   });
 
   @override
@@ -67,6 +71,13 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final intro = widget.intro;
+    if (intro != null) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) intro(context); });
+  }
+
   final _pages = PageController();
   int _page = 0;
   late final _total = TextEditingController(

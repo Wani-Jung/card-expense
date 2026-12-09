@@ -19,6 +19,7 @@ import 'disclosure.dart';
 import 'import_screen.dart';
 import 'ingest.dart';
 import 'addon_sheet.dart';
+import 'feature_notice.dart';
 import 'photo_send.dart';
 import 'lab_screen.dart';
 import 'layout.dart';
@@ -192,6 +193,7 @@ class _CardExpenseAppState extends State<CardExpenseApp> {
           ? OnboardingScreen(
               unit: widget.store.moneyUnit,
               firstRun: true,
+              intro: (ctx) => showFeatureNoticeOnce(ctx, widget.store.prefs),
               budget: widget.store.loadBudgets().forMonth(DateTime.now()),
               digits: _digits,
               sender: _sender,

@@ -39,6 +39,7 @@ void main() {
         'update_checked_at': DateTime.now().millisecondsSinceEpoch,
         'quiz_last_day_v1': quizDay(DateTime.now()),
         'notif_asked_v1': true,
+        'feature_notice_v1': true,
       });
       final store = await Store.open();
       await tester.pumpWidget(CardExpenseApp(store: store));
