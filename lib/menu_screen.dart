@@ -53,7 +53,7 @@ class ContactDialog extends StatelessWidget {
 const kLicenseLabel = '오픈소스 라이선스';
 
 /// 메뉴 맨 위 항목 높이 (설명 유무와 상관없이 같게)
-const kMenuItemHeight = 60.0;
+const kMenuItemHeight = 64.0;
 
 class MenuScreen extends StatefulWidget {
   final Future<void> Function() onImport, onPaste, onVendors;
@@ -182,12 +182,19 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
     );
 
-    // 설명 있는 항목과 없는 항목 높이를 같게 (2.3.1, 사용자): 둘 다 같은 최소 높이 칸 안 가운데
+    // 설명 있는 항목과 없는 항목 높이를 같게 (2.3.1~2.3.2, 사용자): 흰 칸 하나(회색 틈 없음)에 같은 높이,
+    // 글자 크기 설정을 키워도 같이 커지게. 누르는 효과도 칸 전체
+    final itemHeight = MediaQuery.textScalerOf(context).scale(kMenuItemHeight);
     Widget item(IconData? icon, String title, String? subtitle, VoidCallback? onTap, {Widget? trailing, Widget? leading}) =>
-        Container(
-      constraints: const BoxConstraints(minHeight: kMenuItemHeight),
-      alignment: Alignment.center,
+        Material(
+      color: Theme.of(context).listTileTheme.tileColor ?? Colors.white,
+      child: InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: itemHeight),
+      child: Center(
       child: ListTile(
+      tileColor: Colors.transparent,
       dense: true,
       visualDensity: const VisualDensity(vertical: -1),
       leading: leading ?? Icon(icon),
@@ -197,8 +204,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ? null
           : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
       trailing: trailing,
-      onTap: onTap,
-    ));
+    )))));
     // 펼친 하위 항목: 들여쓰기 + 약간 작은 글씨 + 아주 연한 회색 배경
     Widget sub(IconData icon, String title, VoidCallback? onTap,
             {Widget? trailing, bool onSurface = false, bool bold = false}) =>

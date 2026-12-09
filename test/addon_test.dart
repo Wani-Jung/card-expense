@@ -4,6 +4,7 @@ import 'package:card_expense/expense.dart';
 import 'package:card_expense/flavor.dart';
 import 'package:card_expense/lab_screen.dart';
 import 'package:card_expense/main.dart';
+import 'package:card_expense/menu_screen.dart' show kMenuItemHeight;
 import 'package:card_expense/photo_send.dart';
 import 'package:card_expense/quiz.dart';
 import 'package:card_expense/receipt.dart';
@@ -86,7 +87,7 @@ void main() {
 
   test('공유 목록 이름은 기능 이름, 사진만 받음', () {
     final m = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(m, contains('android:label="사진 압축하여 전송"'));
+    expect(m, contains('android:label="사진 압축 전송"'));
     expect(RegExp(r'<data android:mimeType="image/\*" />').allMatches(m).length, 2);
   });
 
@@ -94,8 +95,9 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.byIcon(Icons.settings_outlined).first);
     await tester.pumpAndSettle();
-    double h(String t) => tester.getSize(find.ancestor(of: find.text(t), matching: find.byType(Container)).first).height;
+    double h(String t) => tester.getSize(find.ancestor(of: find.text(t), matching: find.byType(InkWell)).last).height;
     expect(h('결제내역'), h('권한 설정'));
     expect(h('실험실'), h('카드 문자 설정'));
+    expect(h('실험실'), kMenuItemHeight);
   });
 }
