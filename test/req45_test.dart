@@ -122,7 +122,7 @@ void main() {
       expect(store.remindOn, isTrue);
       await openManage(tester);
       expect(remindSwitch(tester).value, isTrue);
-      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있어요'), findsNothing);
+      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있습니다'), findsNothing);
       final y = tester.getTopLeft(find.text('미분류 알림 받기')).dy;
       for (final t in ['미분류 내역', '확인 필요 내역', '무시한 내역', '분류한 내역']) {
         expect(tester.getTopLeft(find.text(t)).dy, lessThan(y), reason: t);
@@ -138,7 +138,7 @@ void main() {
       expect(remindSwitch(tester).value, isFalse);
       expect((named('syncReminder').last.arguments as Map)['enabled'], isFalse);
       // 일부러 끈 것 (권한은 있음) → 안내 없음
-      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있어요'), findsNothing);
+      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있습니다'), findsNothing);
 
       await tester.tap(find.descendant(of: find.widgetWithText(ListTile, '미분류 알림 받기'), matching: find.byType(Switch)));
       await tester.pumpAndSettle();
@@ -155,7 +155,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.remindOn, isFalse);
       expect(remindSwitch(tester).value, isFalse);
-      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있어요'), findsNothing);
+      expect(find.text('휴대폰 설정에서 알림을 허용해야 받을 수 있습니다'), findsNothing);
       // 방금 권한 창에서 거부한 거라 설정 화면은 안 연다. 막힌 걸 알고 다시 켜면 설정으로
       expect(named('openAppSettings'), isEmpty);
       await tester.tap(find.descendant(of: find.widgetWithText(ListTile, '미분류 알림 받기'), matching: find.byType(Switch)));

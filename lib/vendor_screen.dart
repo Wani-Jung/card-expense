@@ -74,7 +74,7 @@ class _VendorScreenState extends State<VendorScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text('$what $count개를 모두 삭제할까요?'),
+        content: Text('$what $count개를 모두 삭제하시겠습니까?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
           TextButton(
@@ -89,7 +89,7 @@ class _VendorScreenState extends State<VendorScreen> {
     final restore = _snapshot();
     run();
     await _changed();
-    if (mounted) _undoSnack('$what를 모두 삭제했어요', restore);
+    if (mounted) _undoSnack('$what를 모두 삭제했습니다', restore);
   }
 
   Widget _deleteAllButton(int count, VoidCallback onPressed) => TextButton(
@@ -121,7 +121,7 @@ class _VendorScreenState extends State<VendorScreen> {
                 autofocus: true,
                 decoration: const InputDecoration(
                   labelText: '키워드',
-                  helperText: '가맹점 이름에 들어 있으면 추천해요 (대소문자 무시)',
+                  helperText: '가맹점 이름에 들어 있으면 추천합니다 (대소문자 무시)',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -205,7 +205,7 @@ class _VendorScreenState extends State<VendorScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text("'$name'${_objectParticle(name)} 목록에서 뺄까요?"),
+        content: Text("'$name'${_objectParticle(name)} 목록에서 빼시겠습니까?"),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('빼기')),
@@ -216,7 +216,7 @@ class _VendorScreenState extends State<VendorScreen> {
     final restore = _snapshot();
     remove();
     await _changed();
-    if (mounted) _undoSnack("'$name'${_objectParticle(name)} 뺐어요", restore);
+    if (mounted) _undoSnack("'$name'${_objectParticle(name)} 뺐습니다", restore);
   }
 
   /// 칩 짧게 누르기: 끄기 ↔ 켜기 (바로 저장)
@@ -261,7 +261,7 @@ class _VendorScreenState extends State<VendorScreen> {
           ),
           const SizedBox(height: 8),
           if (list.isEmpty)
-            const Text('키워드가 없어요', style: TextStyle(color: Colors.black45, fontSize: 13))
+            const Text('키워드가 없습니다', style: TextStyle(color: Colors.black45, fontSize: 13))
           else
             Wrap(
               spacing: 6,
@@ -308,13 +308,13 @@ class _VendorScreenState extends State<VendorScreen> {
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Text(
-              '자주 쓴 가게 → 내가 넣은 키워드 → 기본 키워드 순으로 추천해요',
+              '자주 쓴 가게 → 내가 넣은 키워드 → 기본 키워드 순으로 추천합니다',
               style: TextStyle(fontSize: 12, color: Colors.black54),
             ),
           ),
           header(
             '추천 키워드',
-            '가맹점 이름에 키워드가 들어 있으면 그 분류를 추천해요',
+            '가맹점 이름에 키워드가 들어 있으면 그 분류를 추천합니다',
             trailing: _deleteAllButton(
               keywords.length,
               () => _deleteAll(what: '추천 키워드', count: keywords.length, run: _book.removeAllKeywords),
@@ -349,13 +349,13 @@ class _VendorScreenState extends State<VendorScreen> {
             ),
           header(
             '자동 등록된 업체',
-            '분류할 때 고른 카테고리를 기억해요. 같은 가맹점이 또 오면 추천해요',
+            '분류할 때 고른 카테고리를 기억합니다. 같은 가맹점이 또 오면 추천합니다',
             trailing: _deleteAllButton(
               learned.length,
               () => _deleteAll(what: '자동 등록 업체', count: learned.length, run: _book.learned.clear),
             ),
           ),
-          if (learned.isEmpty) const ListTile(title: Text('아직 없어요', style: TextStyle(color: Colors.black45))),
+          if (learned.isEmpty) const ListTile(title: Text('아직 없습니다', style: TextStyle(color: Colors.black45))),
           for (final entry in learned)
             ListTile(
               leading: CategoryBadge(entry.value.category),
@@ -456,7 +456,7 @@ class _RemovedKeywordsScreenState extends State<RemovedKeywordsScreen> {
     await widget.onChanged();
     if (!mounted) return;
     setState(() {});
-    _toast('$n개를 다시 넣었어요');
+    _toast('$n개를 다시 넣었습니다');
   }
 
   Future<void> _purge() async {
@@ -464,7 +464,7 @@ class _RemovedKeywordsScreenState extends State<RemovedKeywordsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: Text('${sel.length}개를 지운 키워드 목록에서도 완전히 지울까요?\n다시 넣을 수 없어요.'),
+        content: Text('${sel.length}개를 지운 키워드 목록에서도 완전히 지우시겠습니까?\n다시 넣을 수 없습니다.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
           TextButton(
@@ -481,7 +481,7 @@ class _RemovedKeywordsScreenState extends State<RemovedKeywordsScreen> {
     await widget.onChanged();
     if (!mounted) return;
     setState(() {});
-    _toast('${sel.length}개를 영구 삭제했어요');
+    _toast('${sel.length}개를 영구 삭제했습니다');
   }
 
   @override
@@ -503,7 +503,7 @@ class _RemovedKeywordsScreenState extends State<RemovedKeywordsScreen> {
         ],
       ),
       body: list.isEmpty
-          ? const Center(child: Text('지운 키워드가 없어요', style: TextStyle(color: Colors.black45)))
+          ? const Center(child: Text('지운 키워드가 없습니다', style: TextStyle(color: Colors.black45)))
           : ListView(
               padding: EdgeInsets.only(bottom: listBottomPad(context, extra: 72)),
               children: [

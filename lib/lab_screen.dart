@@ -43,7 +43,7 @@ class _LabScreenState extends State<LabScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Text(
-            keepWords('카드 관리 말고 업무에 도움이 될 만한 기능을 시험해 보는 곳이에요.'),
+            keepWords('카드 관리 말고 업무에 도움이 될 만한 기능을 시험해 보는 곳입니다.'),
             style: const TextStyle(fontSize: 12, color: Color(0xFF5F6368)),
           ),
         ),

@@ -316,10 +316,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 NoticeDialog ingestResultDialog(String source, IngestReport r, int added, {bool revived = false}) => NoticeDialog(
       icon: const NoticeInfoIcon(),
       // 결과를 말하는 제목 + 항목별 한 줄 (REQ-67 14, 0건 줄은 뺌)
-      title: added > 0 ? '분류 대기에 $added건 넣었어요' : '넣을 승인 문자가 없어요',
+      title: added > 0 ? '분류 대기에 $added건 넣었습니다' : '넣을 승인 문자가 없습니다',
       body: [
         ...resultLines(fresh: added, dup: r.dup, rejected: r.rejected.length, done: true),
-        if (revived && r.ignoredHits.isNotEmpty) '무시했던 문자 ${r.ignoredHits.length}건은 분류 대기로 되살렸어요',
+        if (revived && r.ignoredHits.isNotEmpty) '무시했던 문자 ${r.ignoredHits.length}건은 분류 대기로 되살렸습니다',
       ].join('\n'),
       okLabel: '닫기',
       child: rejectedList(r.rejected),
@@ -579,7 +579,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     final q = await _quiz.next(await _bank(), exclude: _quiz.solvedOn(quizDay(DateTime.now())));
     if (!mounted) return;
     if (q == null) {
-      _toast('풀 수 있는 문제가 없어요');
+      _toast('풀 수 있는 문제가 없습니다');
       return;
     }
     final sheet = showQuizSheet(context, q,
@@ -619,7 +619,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {});
-      _toast('취소·재결제 내역 $n건을 바로잡았어요');
+      _toast('취소·재결제 내역 $n건을 바로잡았습니다');
     });
   }
 
@@ -813,7 +813,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     final canRevive = r.ignoredHits.isNotEmpty && !revived;
     if (!canRevive && r.rejected.isEmpty) {
       final lines = resultLines(fresh: added, dup: dup, done: true);
-      _toast(lines.isEmpty ? '$source · 넣을 승인 문자가 없어요' : [source, ...lines].join('\n'));
+      _toast(lines.isEmpty ? '$source · 넣을 승인 문자가 없습니다' : [source, ...lines].join('\n'));
       return;
     }
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -827,11 +827,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
       context: context,
       builder: (ctx) => NoticeDialog(
         icon: const NoticeInfoIcon(),
-        title: '무시했던 문자가 ${r.ignoredHits.length}건 있어요',
+        title: '무시했던 문자가 ${r.ignoredHits.length}건 있습니다',
         body: [
           ...resultLines(fresh: added, dup: dup, ignored: r.ignoredHits.length, rejected: r.rejected.length, done: true),
           '',
-          '무시했던 문자를 다시 분류 대기로 옮길까요?',
+          '무시했던 문자를 다시 분류 대기로 옮기시겠습니까?',
         ].join('\n'),
         okLabel: '다시 분류 대기로',
         onOk: () => revive = true,
@@ -844,7 +844,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     );
     if (revive) {
       await _revive(r.ignoredHits.map((p) => p.id));
-      _toast('${r.ignoredHits.length}건을 분류 대기로 되돌렸어요');
+      _toast('${r.ignoredHits.length}건을 분류 대기로 되돌렸습니다');
     }
   }
 
@@ -917,10 +917,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     if (!mounted) return;
 
     final what = switch (cat) {
-      kCar => '차량비로 분류했어요',
-      kOps => '운영비로 분류했어요',
-      kIgnored => '무시했어요',
-      _ => '미분류로 되돌렸어요',
+      kCar => '차량비로 분류했습니다',
+      kOps => '운영비로 분류했습니다',
+      kIgnored => '무시했습니다',
+      _ => '미분류로 되돌렸습니다',
     };
     final who = e.merchant.isEmpty ? won(e.signedAmount) : e.merchant;
     ScaffoldMessenger.of(context)
@@ -969,7 +969,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
       }
     });
     await widget.store.saveItems(_items);
-    _toast('${i.e.merchant.isEmpty ? won(i.e.amount) : i.e.merchant} · 승인·취소 2건을 무시 목록으로 옮겼어요');
+    _toast('${i.e.merchant.isEmpty ? won(i.e.amount) : i.e.merchant} · 승인·취소 2건을 무시 목록으로 옮겼습니다');
   }
 
   /// 무시한 내역의 되살리기 3종 공통: [targets] 를 분류 대기(= 미분류 내역)로 보내고 사유 필드를 지운다.
@@ -991,7 +991,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
       ..showSnackBar(appSnackBar(
         content: Row(children: [
           Expanded(
-            child: Text(targets.length > 1 ? '${targets.length}건을 미분류 내역으로 옮겼어요' : '미분류 내역으로 옮겼어요'),
+            child: Text(targets.length > 1 ? '${targets.length}건을 미분류 내역으로 옮겼습니다' : '미분류 내역으로 옮겼습니다'),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: kSnackAction),
@@ -1131,8 +1131,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('새 버전 $latest가 있어요'),
-        content: Text(keepWords('지금 버전 v$current\n[업데이트]를 누르면 브라우저에서 APK를 받아요.')),
+        title: Text('새 버전 $latest가 있습니다'),
+        content: Text(keepWords('지금 버전 v$current\n[업데이트]를 누르면 브라우저에서 APK를 받습니다.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('나중에')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('업데이트')),
@@ -1334,7 +1334,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(appSnackBar(
-        content: Text('${targets.length}건을 무시한 내역으로 옮겼어요'),
+        content: Text('${targets.length}건을 무시한 내역으로 옮겼습니다'),
         duration: const Duration(seconds: 5),
         action: SnackBarAction(
           label: '되돌리기',
@@ -1463,9 +1463,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
             // 두 줄로, 말줄임 없이 (REQ-67 2)
             helperMaxLines: 2,
             helperText: switch (unit) {
-              MoneyUnit.man => '예) 34.25 → 342,500원\n비우면 지워져요',
-              MoneyUnit.thousand => '예) 343 → 343,000원\n비우면 지워져요',
-              MoneyUnit.won => '예) 342500 → 342,500원\n비우면 지워져요',
+              MoneyUnit.man => '예) 34.25 → 342,500원\n비우면 지워집니다',
+              MoneyUnit.thousand => '예) 343 → 343,000원\n비우면 지워집니다',
+              MoneyUnit.won => '예) 342500 → 342,500원\n비우면 지워집니다',
             },
             border: const OutlineInputBorder(),
           ),
@@ -1640,7 +1640,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
             Padding(
               padding: const EdgeInsets.all(32),
               child: Center(
-                  child: Text(combined ? '이 기간 분류된 내역이 없어요' : '이 달 분류된 내역이 없어요',
+                  child: Text(combined ? '이 기간 분류된 내역이 없습니다' : '이 달 분류된 내역이 없습니다',
                       style: const TextStyle(color: Colors.black45))),
             ),
           // 2.2.11: 분류된 내역은 흰 둥근 판 하나에 모아서 (회색 바탕 위)
@@ -2555,7 +2555,7 @@ class _BudgetTable extends StatelessWidget {
         if (budget.opsInvalid)
           const Padding(
             padding: EdgeInsets.only(top: 4),
-            child: Text('차량비 수립이 합계 수립보다 커요', style: TextStyle(fontSize: 12, color: kOverText)),
+            child: Text('차량비 수립이 합계 수립보다 큽니다', style: TextStyle(fontSize: 12, color: kOverText)),
           ),
       ],
     );
@@ -2591,8 +2591,8 @@ class PendingCover extends StatelessWidget {
 }
 
 /// 내역 칸 맨 위 유도 카드 (2.1.8)
-const kInviteSmsText = '문자 읽기를 허용하면\n카드 결제가 자동으로 기록돼요';
-const kInviteDigitsText = '카드번호 끝 4자리를 넣어야\n카드 문자를 찾을 수 있어요';
+const kInviteSmsText = '문자 읽기를 허용하면\n카드 결제가 자동으로 기록됩니다';
+const kInviteDigitsText = '카드번호 끝 4자리를 넣어야\n카드 문자를 찾을 수 있습니다';
 
 /// 요약표 쪽에서 이만큼(논리 픽셀) 아래로 당기면 새로고침
 const kPullToRefreshDistance = 80.0;
@@ -2627,11 +2627,11 @@ class _InviteCard extends StatelessWidget {
       );
 }
 
-const kPendingCoverText = '미분류 내역이 있어요\n↓ 차량비 / 운영비로 구분해 주세요 ↓';
+const kPendingCoverText = '미분류 내역이 있습니다\n↓ 차량비 / 운영비로 구분해 주십시오 ↓';
 
 /// 같은 가맹점 일괄 분류 확인 문구 (2.1.1: 가맹점 이름 없이 두 줄)
 String bulkClassifyMessage(int n, String cat, {bool ignored = false}) =>
-    '동일업체 ${ignored ? '무시·대기 ' : ''}내역 $n건도\n${categoryLabel(cat)}로 분류할까요?';
+    '동일업체 ${ignored ? '무시·대기 ' : ''}내역 $n건도\n${categoryLabel(cat)}로 분류하시겠습니까?';
 
 class _ExpenseTile extends StatelessWidget {
   final Expense e;

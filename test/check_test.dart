@@ -31,7 +31,7 @@ void main() {
       final a = _of(_find(items), CheckRule.mixedVendor);
       expect(a, hasLength(1));
       expect(a.single.e.category, kOps);
-      expect(a.single.reason, contains('평소엔 차량비로 분류한 업체예요'));
+      expect(a.single.reason, contains('평소엔 차량비로 분류한 업체입니다'));
       expect(a.single.reason, contains('10건 중 9건'));
     });
 
@@ -63,7 +63,7 @@ void main() {
     test('등록 업체와 반대로 분류', () {
       final v = VendorBook({}, [])..learn('홍성칼국수', kOps);
       final b = _of(_find([_e('홍성칼국수', kCar, DateTime(2026, 10, 1))], vendors: v), CheckRule.recommendMismatch);
-      expect(b.single.reason, '등록 업체는 운영비인데 차량비로 분류했어요');
+      expect(b.single.reason, '등록 업체는 운영비인데 차량비로 분류했습니다');
     });
 
     test('추천과 같으면 표시 안 함, a 에 걸린 건은 b 에 또 안 나옴', () {
@@ -86,12 +86,12 @@ void main() {
       final b = _e('편의점', kOps, DateTime(2026, 10, 1, 9, 10));
       final c = _of(_find([b, a]), CheckRule.duplicate);
       expect(c, hasLength(1));
-      expect(c.single.reason, contains('같은 결제가 2번 들어온 것 같아요'));
+      expect(c.single.reason, contains('같은 결제가 2번 들어온 것 같습니다'));
       expect(c.single.group, [a, b]);
       expect(c.single.e, b);
     });
 
-    test('둘 다 맞아요(쌍 기억) 하면 다시 안 묶음, 예전 건별 키도 인정', () {
+    test('둘 다 맞습니다(쌍 기억) 하면 다시 안 묶음, 예전 건별 키도 인정', () {
       final a = _e('편의점', kOps, DateTime(2026, 10, 1, 9, 0));
       final b = _e('편의점', kOps, DateTime(2026, 10, 1, 9, 5));
       final issue = _of(_find([a, b]), CheckRule.duplicate).single;
@@ -147,7 +147,7 @@ void main() {
     test('원승인과 분류가 다름 / 같으면 표시 안 함 / 원승인이 대기여도 짝은 있음', () {
       final orig = _e('빵집', kCar, DateTime(2026, 10, 1));
       final d = _of(_find([orig, _e('빵집', kOps, DateTime(2026, 10, 2), cancel: true)]), CheckRule.cancelPair);
-      expect(d.single.reason, contains('차량비로 분류돼 있어요'));
+      expect(d.single.reason, contains('차량비로 분류돼 있습니다'));
 
       expect(
           _of(_find([_e('빵집', kOps, DateTime(2026, 10, 1)), _e('빵집', kOps, DateTime(2026, 10, 2), cancel: true)]),
@@ -199,7 +199,7 @@ void main() {
     });
   });
 
-  test('이대로 맞아요 한 건은 다시 안 나옴, 규칙 순서로 정렬', () {
+  test('이대로 맞습니다 한 건은 다시 안 나옴, 규칙 순서로 정렬', () {
     final future = _e('가게A', kOps, _now.add(const Duration(days: 3)))..dateIssue = kDateFuture;
     final cancel = _e('빵집', kOps, DateTime(2026, 10, 2), cancel: true);
     final all = _find([future, cancel]);

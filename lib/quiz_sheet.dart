@@ -56,7 +56,7 @@ Widget quizResultBox(QuizQuestion q, bool choice) {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          ok ? '정답이에요 · $mark' : '아쉬워요 · 정답은 $mark',
+          ok ? '정답입니다 · $mark' : '오답입니다 · 정답은 $mark',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ok ? kQuizOk : kQuizMiss),
         ),
         if (q.explain.isNotEmpty) ...[
@@ -195,7 +195,7 @@ class _QuizSheetState extends State<QuizSheet> {
                             : const Padding(
                                 padding: EdgeInsets.only(top: 14),
                                 child: Text(
-                                  '아래로 내리거나 ✕를 누르면 바로 닫혀요',
+                                  '아래로 내리거나 ✕를 누르면 바로 닫힙니다',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 12, color: Color(0xFF9AA0A6)),
                                 ),

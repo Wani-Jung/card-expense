@@ -53,7 +53,7 @@ void main() {
     // ✕ → 확인 창, [계속하기] 면 그대로
     await tester.tap(find.byTooltip('그만두기'));
     await tester.pumpAndSettle();
-    expect(find.text('챌린지를 그만둘까요? 기록은 남지 않아요'), findsOneWidget);
+    expect(find.text('챌린지를 그만두시겠습니까? 기록은 남지 않습니다'), findsOneWidget);
     await tester.tap(find.text('계속하기'));
     await tester.pumpAndSettle();
 
@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('그만두기'));
     await tester.pumpAndSettle();
-    expect(find.text('몇 문제에 도전할까요?'), findsOneWidget);
+    expect(find.text('몇 문제에 도전하시겠습니까?'), findsOneWidget);
     expect(store.runs, isEmpty);
     expect(store.records, isEmpty);
   });
@@ -145,7 +145,7 @@ void main() {
     expect(store.records.last.src, kQuizExtra);
     await tester.tap(find.text('다음 문제'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('오늘 준비된 문제를 모두 풀었어요!'), findsOneWidget);
+    expect(find.textContaining('오늘 준비된 문제를 모두 풀었습니다!'), findsOneWidget);
   });
 
   group('결과 카드', () {

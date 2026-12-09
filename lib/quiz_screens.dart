@@ -27,7 +27,7 @@ const kClearScoresMessage =
     '남는 것\n'
     '· 연속 일수\n'
     '· 지난 문제 다시 보기 목록 (문제·정답·해설, 챌린지 회차)\n\n'
-    '지운 직후 [되돌리기]로 되살릴 수 있어요.';
+    '지운 직후 [되돌리기]로 되살릴 수 있습니다.';
 
 /// 메뉴 > 안전 OX. 요약 카드 + 지난 문제 다시 보기 / 한 문제 더 풀기 / 안전 OX 챌린지
 class QuizHomeScreen extends StatefulWidget {
@@ -50,7 +50,7 @@ class _QuizHomeScreenState extends State<QuizHomeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('점수 기록을 지울까요?'),
+        title: const Text('점수 기록을 지우시겠습니까?'),
         content: Text(keepWords(kClearScoresMessage)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
@@ -71,7 +71,7 @@ class _QuizHomeScreenState extends State<QuizHomeScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         appSnackBar(
-          content: const Text('점수 기록을 지웠어요'),
+          content: const Text('점수 기록을 지웠습니다'),
           duration: const Duration(seconds: 5),
           action: SnackBarAction(
             label: '되돌리기',
@@ -127,7 +127,7 @@ class _QuizHomeScreenState extends State<QuizHomeScreen> {
           // REQ-47: 매일 OX 퀴즈 → 챌린지 → 한 문제 더 → 지난 문제 순
           SwitchListTile(
             title: const Text('매일 OX 퀴즈'),
-            subtitle: Text(keepWords('켜면 앱을 열 때 하루 한 번 안전 OX 퀴즈가 나와요.'), style: TextStyle(fontSize: 12)),
+            subtitle: Text(keepWords('켜면 앱을 열 때 하루 한 번 안전 OX 퀴즈가 나옵니다.'), style: TextStyle(fontSize: 12)),
             value: s.dailyOn,
             onChanged: (v) async {
               await s.setDailyOn(v);
@@ -142,9 +142,9 @@ class _QuizHomeScreenState extends State<QuizHomeScreen> {
             ChallengeStartScreen(store: s, bank: widget.bank),
           ),
           const Divider(height: 1, thickness: 0.5),
-          item(Icons.add_task, '한 문제 더 풀기', '원하는 만큼 계속 풀어요', QuizPracticeScreen(store: s, bank: widget.bank)),
+          item(Icons.add_task, '한 문제 더 풀기', '원하는 만큼 계속 풉니다', QuizPracticeScreen(store: s, bank: widget.bank)),
           const Divider(height: 1, thickness: 0.5),
-          item(Icons.history_edu, '지난 문제 다시 보기', '푼 문제를 날짜별로 다시 봐요', QuizHistoryScreen(store: s, bank: widget.bank)),
+          item(Icons.history_edu, '지난 문제 다시 보기', '푼 문제를 날짜별로 다시 봅니다', QuizHistoryScreen(store: s, bank: widget.bank)),
           const SizedBox(height: 32),
           Center(
             child: TextButton(
@@ -240,7 +240,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
                     padding: const EdgeInsets.all(40),
                     child: Center(
                       child: Text(
-                        _wrongOnly ? '틀린 문제가 없어요' : '아직 푼 문제가 없어요',
+                        _wrongOnly ? '틀린 문제가 없습니다' : '아직 푼 문제가 없습니다',
                         style: const TextStyle(color: Colors.black45),
                       ),
                     ),
@@ -332,7 +332,7 @@ class _QuizRecordTileState extends State<QuizRecordTile> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (q != null) ...[QuizCategoryChip(q), const SizedBox(height: 4)],
-          Text(q?.question ?? '(지금은 없는 문제예요)', style: const TextStyle(fontSize: 14)),
+          Text(q?.question ?? '(지금은 없는 문제입니다)', style: const TextStyle(fontSize: 14)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -482,7 +482,7 @@ class _RunAnswersListState extends State<RunAnswersList> {
           const Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              '틀린 문제가 없어요',
+              '틀린 문제가 없습니다',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black45),
             ),
@@ -627,7 +627,7 @@ class _QuizPracticeScreenState extends State<QuizPracticeScreen> {
                 Padding(
                   padding: const EdgeInsets.all(32),
                   child: Text(
-                    _cats.isEmpty ? '분야를 하나 이상 골라 주세요' : '오늘 준비된 문제를 모두 풀었어요!\n내일 다시 만나요',
+                    _cats.isEmpty ? '분야를 하나 이상 골라 주십시오' : '오늘 준비된 문제를 모두 풀었습니다!\n내일 다시 만납니다',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 16, color: _grey, height: 1.5),
                   ),
@@ -739,9 +739,9 @@ class _ChallengeStartScreenState extends State<ChallengeStartScreen> {
               children: [
                 QuizCategoryPicker(bank: bank, selected: _cats, onChanged: _setCats),
                 const SizedBox(height: 12),
-                const Text('몇 문제에 도전할까요?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const Text('몇 문제에 도전하시겠습니까?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text(keepWords('선택된 문제 $count개 · 해설은 끝나고 볼 수 있어요'), style: const TextStyle(fontSize: 12, color: _grey)),
+                Text(keepWords('선택된 문제 $count개 · 해설은 끝나고 볼 수 있습니다'), style: const TextStyle(fontSize: 12, color: _grey)),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -816,7 +816,7 @@ class _ChallengeStartScreenState extends State<ChallengeStartScreen> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 8),
                     child: Text(
-                      '분야를 하나 이상 골라 주세요',
+                      '분야를 하나 이상 골라 주십시오',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: kQuizMiss, fontSize: 13),
                     ),
@@ -928,7 +928,7 @@ class _ChallengeRunScreenState extends State<ChallengeRunScreen> {
     final quit = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        content: const Text('챌린지를 그만둘까요? 기록은 남지 않아요'),
+        content: const Text('챌린지를 그만두시겠습니까? 기록은 남지 않습니다'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('계속하기')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('그만두기')),
@@ -1000,7 +1000,7 @@ class _ChallengeRunScreenState extends State<ChallengeRunScreen> {
               child: picked == null
                   ? null
                   : Text(
-                      picked == q.answer ? '맞아요' : '아쉬워요',
+                      picked == q.answer ? '정답입니다' : '오답입니다',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
@@ -1089,7 +1089,7 @@ List<Widget> categoryScoreRows(List<({String label, int correct, int n})> rows) 
 }
 
 /// 결과 이미지와 함께 보내는 짧은 문구
-String challengeShareText(ChallengeRun r) => '안전 OX 챌린지 ${r.percent}%! 공감카드 관리에서 도전해보세요';
+String challengeShareText(ChallengeRun r) => '안전 OX 챌린지 ${r.percent}%! 공감카드 관리에서 도전해 보십시오';
 
 /// 결과 카드를 PNG(pixelRatio 3)로 → 임시 파일 → 공유 시트 (안전 OX·농어촌정비법 챌린지 공용).
 /// 저장소 권한 없이, 공유 뒤 임시 파일 삭제. 카드 이름을 한 번도 안 물었으면 먼저 묻고 다시 그린 뒤 찍는다.
@@ -1122,7 +1122,7 @@ Future<void> shareChallengeCard(
     );
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(appSnackBar(content: Text('공유하지 못했어요: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(appSnackBar(content: Text('공유하지 못했습니다: $e')));
     }
   } finally {
     try {

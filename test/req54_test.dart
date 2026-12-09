@@ -166,7 +166,7 @@ void main() {
       expect(find.text('2026.11.01'), findsOneWidget);
       expect(find.text('2026.11.19'), findsOneWidget);
       expect(find.text('지금 문자 붙여넣기'), findsNothing); // 붙여넣기 안내 대신
-      expect(find.text('문자 붙여넣기·공유로도 넣을 수 있어요 ›'), findsNothing); // 2.1.2: 링크 뺌
+      expect(find.text('문자 붙여넣기·공유로도 넣을 수 있습니다 ›'), findsNothing); // 2.1.2: 링크 뺌
       expect(find.textContaining('문자함에 남아 있는'), findsNothing); // 2.1.2: 제목 아래 설명 뺌
       // 빠른 선택
       expect(find.text('지난달'), findsNothing); // 2.1.1: 빠른 선택 3개
@@ -193,7 +193,7 @@ void main() {
       expect(find.text('이미 있는 문자 1건'), findsOneWidget);
       await tester.tap(find.text('불러오기'));
       await tester.pumpAndSettle();
-      expect(find.text('분류 대기에 2건 넣었어요\n이미 있던 1건은 건너뛰었어요'), findsOneWidget); // REQ-61 중복 한 줄
+      expect(find.text('분류 대기에 2건 넣었습니다\n이미 있던 1건은 건너뛰었습니다'), findsOneWidget); // REQ-61 중복 한 줄
       // 결과 아래 [완료] (REQ-67 10, 메뉴에서 연 경우 아래 바도 '완료')
       await tester.tap(find.widgetWithText(FilledButton, '완료').first);
       await tester.pumpAndSettle();
@@ -208,7 +208,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(asked, isEmpty);
       await tester.scrollUntilVisible(find.text('지금 문자 붙여넣기'), 200, scrollable: find.byType(Scrollable).last);
-      expect(find.text(keepWords('문자 권한 없이도 이렇게 넣을 수 있어요')), findsOneWidget);
+      expect(find.text(keepWords('문자 권한 없이도 이렇게 넣을 수 있습니다')), findsOneWidget);
       expect(find.text('지금 문자 붙여넣기'), findsOneWidget);
       await tester.tap(find.text('지금 문자 붙여넣기'));
       await tester.pumpAndSettle();
@@ -221,12 +221,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(OutlinedButton, '닫기'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('새로 불러온 문자가 없어요'), findsOneWidget); // REQ-61 문구
+      expect(find.textContaining('새로 불러온 문자가 없습니다'), findsOneWidget); // REQ-61 문구
     });
 
     test('기간 규칙: 시작>종료 막기, 미래 날짜 불가', () {
-      expect(importRangeError(DateTime(2026, 11, 10), DateTime(2026, 11, 5), clock), '시작일이 종료일보다 늦어요');
-      expect(importRangeError(DateTime(2026, 11, 1), DateTime(2026, 11, 20), clock), '미래 날짜는 고를 수 없어요');
+      expect(importRangeError(DateTime(2026, 11, 10), DateTime(2026, 11, 5), clock), '시작일이 종료일보다 늦습니다');
+      expect(importRangeError(DateTime(2026, 11, 1), DateTime(2026, 11, 20), clock), '미래 날짜는 고를 수 없습니다');
       expect(importRangeError(DateTime(2026, 11, 1), DateTime(2026, 11, 19), clock), isNull);
       expect(QuickRange.thisMonth.range(clock), (from: DateTime(2026, 11, 1), to: DateTime(2026, 11, 19)));
     });

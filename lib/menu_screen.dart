@@ -14,7 +14,7 @@ import 'receipt.dart' show kReceiptTitle;
 /// 모든 항목은 메뉴를 닫지 않고 메뉴 위에 화면을 띄운다 → 뒤로가기 하면 메뉴로. 돌아오면 건수·설명을 다시 읽고
 /// 펼침 상태는 그대로. 업데이트 확인은 메뉴에 머문 채 진행 표시와 결과 창을 띄운다.
 /// 개인정보처리방침 열기 확인 (REQ-67 15)
-const kPrivacyOpenMessage = '개인정보처리방침을\n브라우저로 열어요.';
+const kPrivacyOpenMessage = '개인정보처리방침을\n브라우저로 엽니다.';
 
 /// 'Made by wani' 를 누르면 뜨는 문의 안내 (2.1.1). 버튼 없이 두 줄 가운데, 바깥을 누르면 닫힘
 const kContactMessage = '문의사항, 개선요청은\n2210231로 쪽지 부탁드립니다.';
@@ -280,7 +280,7 @@ class _MenuScreenState extends State<MenuScreen> {
             openThen(w.onLab),
           ),
           line,
-          item(Icons.privacy_tip_outlined, '개인정보처리방침', '문자·알림은 휴대폰 안에서만 처리해요', _openPrivacy),
+          item(Icons.privacy_tip_outlined, '개인정보처리방침', '문자·알림은 휴대폰 안에서만 처리합니다', _openPrivacy),
           line,
           FutureBuilder<PackageInfo>(
             future: _info,

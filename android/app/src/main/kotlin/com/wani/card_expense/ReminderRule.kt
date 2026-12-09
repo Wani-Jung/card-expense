@@ -52,9 +52,9 @@ object ReminderRule {
     }
 
     fun message(s: Scope): String = when {
-        s.thisMonth > 0 && s.lastMonth > 0 -> "이번 달 ${s.thisMonth}건 · 지난달 ${s.lastMonth}건 미분류가 남아 있어요"
-        s.lastMonth > 0 -> "지난달 미분류 ${s.lastMonth}건이 남아 있어요"
-        else -> "이번 달 미분류 ${s.thisMonth}건이 남아 있어요"
+        s.thisMonth > 0 && s.lastMonth > 0 -> "이번 달 ${s.thisMonth}건 · 지난달 ${s.lastMonth}건 미분류가 남아 있습니다"
+        s.lastMonth > 0 -> "지난달 미분류 ${s.lastMonth}건이 남아 있습니다"
+        else -> "이번 달 미분류 ${s.thisMonth}건이 남아 있습니다"
     }
 
     /** 평일 17:00 ~ 21:00 안인지 */

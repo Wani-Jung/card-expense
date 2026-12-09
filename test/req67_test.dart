@@ -89,7 +89,7 @@ void main() {
     });
 
     test('반올림 안내 문구', () {
-      expect(kRoundingNote.split('\n').take(2), ['칸마다 따로 반올림해서', '더한 값과 합계가 1 정도 다를 수 있어요.']);
+      expect(kRoundingNote.split('\n').take(2), ['칸마다 따로 반올림해서', '더한 값과 합계가 1 정도 다를 수 있습니다.']);
     });
 
     test("가맹점 이름: 띄어쓰기 기준 줄바꿈 + 최대 2줄 말줄임", () {

@@ -198,7 +198,7 @@ class _IgnoredScreenState extends State<IgnoredScreen> {
       appBar: AppBar(title: Text('무시한 내역 (${items.length}건)')),
       body: items.isEmpty
           ? const Center(
-              child: Text('무시한 내역이 없어요', style: TextStyle(color: Colors.black45)),
+              child: Text('무시한 내역이 없습니다', style: TextStyle(color: Colors.black45)),
             )
           : ListView(
               padding: EdgeInsets.only(bottom: listBottomPad(context)),

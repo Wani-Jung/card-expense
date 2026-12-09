@@ -55,18 +55,18 @@ void main() {
         ),
       );
       expect(find.byType(NoticeInfoIcon), findsOneWidget);
-      expect(find.text('새 버전이 있어요'), findsOneWidget);
-      expect(find.text(keepWords('지금 v2.0.1 쓰는 중이에요.')), findsOneWidget);
+      expect(find.text('새 버전이 있습니다'), findsOneWidget);
+      expect(find.text(keepWords('지금 v2.0.1 쓰는 중입니다.')), findsOneWidget);
       expect(find.text('나중에'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, '업데이트'));
       await tester.pumpAndSettle();
       expect(updated, 1);
-      expect(find.text('새 버전이 있어요'), findsNothing);
+      expect(find.text('새 버전이 있습니다'), findsNothing);
     });
 
     testWidgets('최신: 버전·판, [확인] 하나', (tester) async {
       await open(tester, updateResultDialog(const UpdateCheck(UpdateStatus.latest, '2.0.1'), store: true));
-      expect(find.text('최신 버전이에요'), findsOneWidget);
+      expect(find.text('최신 버전입니다'), findsOneWidget);
       expect(find.text(keepWords('v2.0.1')), findsOneWidget);
       expect(find.widgetWithText(FilledButton, '확인'), findsOneWidget);
       expect(find.byType(TextButton), findsOneWidget); // '열기' 버튼만 (팝업엔 보조 버튼 없음)
@@ -78,7 +78,7 @@ void main() {
         tester,
         updateResultDialog(const UpdateCheck(UpdateStatus.failed, '2.0.1'), store: true, onStore: () => store++),
       );
-      expect(find.text('지금은 확인할 수 없어요'), findsOneWidget);
+      expect(find.text('지금은 확인할 수 없습니다'), findsOneWidget);
       expect(find.text('닫기'), findsOneWidget);
       await tester.tap(find.text('Play 스토어에서 보기'));
       await tester.pumpAndSettle();
@@ -95,13 +95,13 @@ void main() {
           onUpdate: () => down++,
         ),
       );
-      expect(find.text(keepWords('지금 v2.0.1 쓰는 중이에요.\n새 버전: v2.0.2')), findsOneWidget);
+      expect(find.text(keepWords('지금 v2.0.1 쓰는 중입니다.\n새 버전: v2.0.2')), findsOneWidget);
       await tester.tap(find.text('내려받기'));
       await tester.pumpAndSettle();
       expect(down, 1);
 
       await open(tester, updateResultDialog(const UpdateCheck(UpdateStatus.failed, '2.0.1'), store: false));
-      expect(find.text('지금은 확인할 수 없어요'), findsOneWidget);
+      expect(find.text('지금은 확인할 수 없습니다'), findsOneWidget);
       expect(find.text('Play 스토어에서 보기'), findsNothing);
       expect(find.widgetWithText(FilledButton, '확인'), findsOneWidget);
     });

@@ -130,7 +130,7 @@ void main() {
 
       await tester.tap(find.byTooltip('삭제'));
       await tester.pumpAndSettle();
-      expect(find.text("'고야커피'를 목록에서 뺄까요?"), findsOneWidget);
+      expect(find.text("'고야커피'를 목록에서 빼시겠습니까?"), findsOneWidget);
       await tester.tap(find.text('취소'));
       await tester.pumpAndSettle();
       expect(b.learned, hasLength(1));

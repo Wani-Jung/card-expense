@@ -69,7 +69,7 @@ void main() {
 
   test('스캐너 오류 안내 (2.2.2)', () {
     expect(scanErrorText('MODULE_DOWNLOADING', 'x'), contains('내려받는 중'));
-    expect(scanErrorText('SCAN_FAILED', 'boom'), '영수증 스캐너를 열 수 없어요\n(boom)');
+    expect(scanErrorText('SCAN_FAILED', 'boom'), '영수증 스캐너를 열 수 없습니다\n(boom)');
     expect(scanErrorText('SCAN_FAILED', 'a' * 300).length, lessThan(200));
   });
 
@@ -176,7 +176,7 @@ void main() {
       expect(find.text('서명 자리'), findsNothing);
 
       // 서명을 끌어 아래로 옮기면 자리가 저장된다 (목록은 안 움직임)
-      expect(find.text(keepWords('서명을 손가락으로 끌어서 원하는 곳에 옮길 수 있어요')), findsOneWidget);
+      expect(find.text(keepWords('서명을 손가락으로 끌어서 원하는 곳에 옮길 수 있습니다')), findsOneWidget);
       final before = t.getRect(find.byKey(const ValueKey('receipt_sign')));
       await t.drag(find.byKey(const ValueKey('receipt_sign')), const Offset(-30, 80));
       await t.pump();
@@ -240,7 +240,7 @@ void main() {
       await t.tap(undo);
       await t.pump();
       expect(t.widget<FilledButton>(save).onPressed, isNotNull); // 한 번 되돌리면 일부 살아남
-      expect(find.text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.')), findsOneWidget);
+      expect(find.text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주십시오.')), findsOneWidget);
     });
   });
 }

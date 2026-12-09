@@ -232,7 +232,7 @@ void main() {
 
       await tester.tap(find.text('전체 해제'));
       await tester.pumpAndSettle();
-      expect(find.text('분야를 하나 이상 골라 주세요'), findsWidgets);
+      expect(find.text('분야를 하나 이상 골라 주십시오'), findsWidgets);
       expect(startBtn().onPressed, isNull);
       expect(s.cats(practice: false), isEmpty);
 
@@ -408,12 +408,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, '전체 삭제').last);
       await tester.pumpAndSettle();
-      expect(find.text('자동 등록 업체 2개를 모두 삭제할까요?'), findsOneWidget);
+      expect(find.text('자동 등록 업체 2개를 모두 삭제하시겠습니까?'), findsOneWidget);
       await tester.tap(find.text('삭제'));
       await tester.pumpAndSettle();
       expect(b.learned, isEmpty);
       expect(b.keywords, hasLength(total)); // 키워드는 그대로
-      expect(find.text('자동 등록 업체를 모두 삭제했어요'), findsOneWidget);
+      expect(find.text('자동 등록 업체를 모두 삭제했습니다'), findsOneWidget);
       await tester.tap(find.text('되돌리기'));
       await tester.pumpAndSettle();
       expect(b.learned, hasLength(2));
@@ -423,7 +423,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(delBtn(0));
       await tester.pumpAndSettle();
-      expect(find.text('추천 키워드 $total개를 모두 삭제할까요?'), findsOneWidget);
+      expect(find.text('추천 키워드 $total개를 모두 삭제하시겠습니까?'), findsOneWidget);
       await tester.tap(find.text('삭제'));
       await tester.pumpAndSettle();
       expect(b.keywords, isEmpty);
@@ -446,7 +446,7 @@ void main() {
       expect(b.keywords, hasLength(total));
       expect(b.keywords.where((k) => !k.isDefault).map((k) => k.keyword), ['나의키워드']);
       expect(b.removedDefaults, isEmpty);
-      expect(find.text('$total개를 다시 넣었어요'), findsOneWidget);
+      expect(find.text('$total개를 다시 넣었습니다'), findsOneWidget);
       expect(b.removedKeywords, isEmpty);
     });
 

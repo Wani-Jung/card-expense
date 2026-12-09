@@ -23,7 +23,7 @@ class PermAlertBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Tooltip(message: '문자 읽기가 꺼져 있어요', child: WarnBadge(size: size, color: kPermAlert));
+      Tooltip(message: '문자 읽기가 꺼져 있습니다', child: WarnBadge(size: size, color: kPermAlert));
 }
 
 

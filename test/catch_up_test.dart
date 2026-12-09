@@ -94,7 +94,7 @@ void main() {
     expect(fn, contains('kRefreshNeedSmsTitle'));
     // 권한이 꺼져 있으면 알림 감지로 쌓인 것도 안 가져옴: 권한 확인이 _drain 보다 먼저, 팝업 뒤 return
     expect(fn.indexOf('_perms.sms != true'), lessThan(fn.indexOf('_drain()')));
-    expect(kRefreshNeedImportBody, contains('이후의 카드 문자를 찾아 채워요'));
+    expect(kRefreshNeedImportBody, contains('이후의 카드 문자를 찾아 채웁니다'));
     expect(fn, contains('kRefreshNothing'));
   });
 

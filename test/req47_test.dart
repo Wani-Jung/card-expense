@@ -282,7 +282,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(b.removedKeywords, isEmpty);
       expect(b.removedDefaults, contains(keywordKey('세차'))); // 업데이트로 되살리지 않는 기록은 유지
-      expect(find.text('지운 키워드가 없어요'), findsOneWidget);
+      expect(find.text('지운 키워드가 없습니다'), findsOneWidget);
     });
   });
 
@@ -294,7 +294,7 @@ void main() {
           builder: (ctx) => Scaffold(
             body: TextButton(
               onPressed: () => ScaffoldMessenger.of(ctx).showSnackBar(
-                appSnackBar(content: const Text('지웠어요'), action: SnackBarAction(label: '되돌리기', onPressed: () {})),
+                appSnackBar(content: const Text('지웠습니다'), action: SnackBarAction(label: '되돌리기', onPressed: () {})),
               ),
               child: const Text('보이기'),
             ),
@@ -303,12 +303,12 @@ void main() {
       ));
       await tester.tap(find.text('보이기'));
       await tester.pumpAndSettle();
-      expect(find.text('지웠어요'), findsOneWidget);
+      expect(find.text('지웠습니다'), findsOneWidget);
       final label = tester.widget<Text>(find.descendant(of: find.byType(SnackBarAction), matching: find.byType(Text)));
       expect(label.style?.color ?? DefaultTextStyle.of(tester.element(find.text('되돌리기'))).style.color, kSnackAction);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(find.text('지웠어요'), findsNothing);
+      expect(find.text('지웠습니다'), findsNothing);
       // 앱 코드에 persist 를 따로 정하는 SnackBar( 직접 생성이 남아 있지 않다
       for (final f in Directory('lib').listSync().whereType<File>()) {
         if (f.path.endsWith('snack.dart') || f.path.endsWith('onboarding_screen.dart')) continue;
@@ -316,7 +316,7 @@ void main() {
       }
     });
 
-    testWidgets('C2 확인 카드: [이대로 맞아요] 지금 분류 색 채움, [X로 변경] 테두리만', (tester) async {
+    testWidgets('C2 확인 카드: [이대로 맞습니다] 지금 분류 색 채움, [X로 변경] 테두리만', (tester) async {
       phone(tester);
       final e = Expense(
         id: 'a',
@@ -338,7 +338,7 @@ void main() {
           button: (cat, rec, onPressed, {label}) => const SizedBox(),
         ),
       ));
-      final keep = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '이대로 맞아요'));
+      final keep = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '이대로 맞습니다'));
       expect(keep.style!.backgroundColor!.resolve({}), kCarColor);
       final change = tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, '운영비로 변경'));
       expect(change.style!.side!.resolve({})!.color, kOpsColor);
@@ -375,7 +375,7 @@ void main() {
       await tester.tap(find.text('건너뛰기'));
       await tester.pumpAndSettle();
       expect(find.text('2 / 3'), findsOneWidget);
-      expect(find.text('카드번호 끝 4자리와 발신번호는 꼭 넣어야 시작할 수 있어요'), findsOneWidget);
+      expect(find.text('카드번호 끝 4자리와 발신번호는 꼭 넣어야 시작할 수 있습니다'), findsOneWidget);
       await tester.tap(find.text('이전'));
       await tester.pumpAndSettle();
       // 첫 설치 단위는 원 (REQ-52)

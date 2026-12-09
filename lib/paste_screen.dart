@@ -85,7 +85,7 @@ class _PasteScreenState extends State<PasteScreen> with WidgetsBindingObserver {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('분류 대기에 넣을까요?'),
+          title: const Text('분류 대기에 넣으시겠습니까?'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(keepWords('${r.total}건 중 새 내역 ${r.fresh.length}건, 중복 ${r.dup}건'
                 '${r.ignoredHits.isNotEmpty ? ', 무시했던 문자 ${r.ignoredHits.length}건' : ''}'
@@ -129,7 +129,7 @@ class _PasteScreenState extends State<PasteScreen> with WidgetsBindingObserver {
             maxLines: 14,
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
-              hintText: '승인 문자를 붙여넣으세요 (여러 건 가능)',
+              hintText: '승인 문자를 붙여넣으십시오 (여러 건 가능)',
               hintStyle: TextStyle(color: Colors.black38),
             ),
             onChanged: (_) => setState(() {}),

@@ -70,7 +70,7 @@ const kListenerDisclosureBody =
     '공감카드 관리는 메시지 앱에 뜨는 카드 승인·취소 알림을 읽어 지출 내역으로 자동 정리합니다. '
     '이를 위해 알림 접근 권한이 필요합니다.\n\n'
     '카드 승인 알림만 저장하고 다른 알림은 저장하지 않으며, 읽은 내용은 휴대폰 밖으로 보내지 않습니다.\n\n'
-    '[동의하고 계속]을 누르면 휴대폰 설정의 알림 접근 화면이 열립니다. 공감카드 관리를 켜주세요.';
+    '[동의하고 계속]을 누르면 휴대폰 설정의 알림 접근 화면이 열립니다. 공감카드 관리를 켜 주십시오.';
 
 Future<bool> _showDisclosure(BuildContext context, IconData icon, String title, String body) async =>
     await Navigator.of(context).push<bool>(MaterialPageRoute(

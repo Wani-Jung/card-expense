@@ -135,7 +135,7 @@ class ReminderRuleTest {
         // 이번 달 건이 하나라도 7일 넘으면 그때만 발송, 문구 숫자도 이번 달만
         val withThis = old + item(at(2026, 11, 3, 12))
         assertTrue(sendItems(withThis, now))
-        assertEquals("이번 달 미분류 1건이 남아 있어요", ReminderRule.message(ReminderRule.scope(withThis, now, tz)))
+        assertEquals("이번 달 미분류 1건이 남아 있습니다", ReminderRule.message(ReminderRule.scope(withThis, now, tz)))
     }
 
     @Test fun `연말에서 연초 - 12월 건은 1월 15일까지 대상`() {
@@ -145,9 +145,9 @@ class ReminderRuleTest {
     }
 
     @Test fun `문구 - 이번 달만, 지난달만, 둘 다`() {
-        assertEquals("이번 달 미분류 3건이 남아 있어요", ReminderRule.message(ReminderRule.Scope(3, 0)))
-        assertEquals("지난달 미분류 2건이 남아 있어요", ReminderRule.message(ReminderRule.Scope(0, 2)))
-        assertEquals("이번 달 3건 · 지난달 2건 미분류가 남아 있어요", ReminderRule.message(ReminderRule.Scope(3, 2)))
+        assertEquals("이번 달 미분류 3건이 남아 있습니다", ReminderRule.message(ReminderRule.Scope(3, 0)))
+        assertEquals("지난달 미분류 2건이 남아 있습니다", ReminderRule.message(ReminderRule.Scope(0, 2)))
+        assertEquals("이번 달 3건 · 지난달 2건 미분류가 남아 있습니다", ReminderRule.message(ReminderRule.Scope(3, 2)))
         val now = at(2026, 11, 10)
         val s = ReminderRule.scope(
             listOf(item(at(2026, 11, 1)), item(at(2026, 10, 3)), item(at(2026, 10, 31)), item(at(2026, 8, 1))),

@@ -99,7 +99,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final t = parseMoney(_total.text, widget.unit);
       final c = parseMoney(_car.text, widget.unit);
       if (t != null && c != null && c > t) {
-        setState(() => _budgetError = '차량비가 전체보다 클 수 없어요');
+        setState(() => _budgetError = '차량비가 전체보다 클 수 없습니다');
         return false;
       }
       setState(() => _budgetError = null);
@@ -139,7 +139,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('카드번호 끝 4자리와 발신번호는 꼭 넣어야 시작할 수 있어요')));
+          ..showSnackBar(const SnackBar(content: Text('카드번호 끝 4자리와 발신번호는 꼭 넣어야 시작할 수 있습니다')));
       }
       return;
     }
@@ -190,7 +190,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     final total = read(_total), car = read(_car);
     final ops = total != null && car != null && total >= car ? total - car : null;
-    return '운영비는 전체에서 차량비를 뺀 금액이에요${ops == null ? '' : ' (${moneyWithUnit(ops, widget.unit)})'}';
+    return '운영비는 전체에서 차량비를 뺀 금액입니다${ops == null ? '' : ' (${moneyWithUnit(ops, widget.unit)})'}';
   }
 
   Widget _budgetPage() => ListView(
@@ -314,7 +314,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_smsDenied && _importDone == null) ...[
       const SizedBox(height: 20),
       Text(
-        keepWords('문자 권한 없이도 이렇게 넣을 수 있어요'),
+        keepWords('문자 권한 없이도 이렇게 넣을 수 있습니다'),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF5F6368)),
       ),
       const SizedBox(height: 10),

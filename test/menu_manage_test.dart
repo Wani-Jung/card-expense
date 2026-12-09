@@ -204,7 +204,7 @@ void main() {
     await openManage(tester);
     await tester.tap(find.text('분류한 내역'));
     await tester.pumpAndSettle();
-    expect(find.text('분류한 내역이 없어요'), findsOneWidget);
+    expect(find.text('분류한 내역이 없습니다'), findsOneWidget);
   });
 
   testWidgets('무시한 내역 되살리기 3종 → 미분류, 사유 필드 삭제, [되돌리기] 복구, 재표시 방지 기억', (tester) async {
@@ -223,7 +223,7 @@ void main() {
     // 1) 직접 무시 [대기로 되돌리기]
     await tester.tap(find.text('대기로 되돌리기'));
     await tester.pumpAndSettle();
-    expect(find.text('미분류 내역으로 옮겼어요'), findsOneWidget);
+    expect(find.text('미분류 내역으로 옮겼습니다'), findsOneWidget);
     expect(find.text('보기'), findsOneWidget);
     expect(stored()['m']!['category'], isNull);
     expect(stored()['m']!.containsKey('ignoreReason'), isFalse);
@@ -250,7 +250,7 @@ void main() {
     // 3) 승인 후 취소 [되살리기] → 두 건 모두 미분류 (무시 전 분류로 돌리지 않음), ignoredFrom 삭제, 묶음 기억
     await tester.tap(find.text('되살리기'));
     await tester.pumpAndSettle();
-    expect(find.text('2건을 미분류 내역으로 옮겼어요'), findsOneWidget);
+    expect(find.text('2건을 미분류 내역으로 옮겼습니다'), findsOneWidget);
     for (final id in ['s1', 's2']) {
       expect(stored()[id]!['category'], isNull);
       expect(stored()[id]!.containsKey('ignoredFrom'), isFalse);
@@ -281,7 +281,7 @@ void main() {
     // 취소면 아무것도 안 바뀜
     await tester.tap(find.text('미분류 2건 한꺼번에 무시'));
     await tester.pumpAndSettle();
-    expect(find.text('이번 달 이전 미분류 2건을 무시할까요?'), findsOneWidget);
+    expect(find.text('이번 달 이전 미분류 2건을 무시하시겠습니까?'), findsOneWidget);
     await tester.tap(find.text('취소'));
     await tester.pumpAndSettle();
     expect(stored()['o1']!['category'], isNull);
@@ -296,7 +296,7 @@ void main() {
     expect(stored()['n1']!['category'], isNull); // 이번 달 건은 그대로
     expect(stored()['c1']!['category'], kCar);
     expect(find.text('미분류 2건 한꺼번에 무시'), findsNothing);
-    expect(find.text('2건을 무시한 내역으로 옮겼어요'), findsOneWidget);
+    expect(find.text('2건을 무시한 내역으로 옮겼습니다'), findsOneWidget);
 
     await tester.tap(find.text('되돌리기'));
     await tester.pumpAndSettle();

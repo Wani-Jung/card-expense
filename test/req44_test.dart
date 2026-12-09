@@ -105,7 +105,7 @@ void main() {
         await tester.pumpAndSettle();
         final sw = find.widgetWithText(SwitchListTile, '매일 OX 퀴즈');
         expect(tester.widget<SwitchListTile>(sw).value, saved ?? false);
-        expect(find.text(keepWords('켜면 앱을 열 때 하루 한 번 안전 OX 퀴즈가 나와요.')), findsOneWidget);
+        expect(find.text(keepWords('켜면 앱을 열 때 하루 한 번 안전 OX 퀴즈가 나옵니다.')), findsOneWidget);
         expect(tester.getTopLeft(sw).dy, lessThan(tester.getTopLeft(find.text('점수 기록 지우기')).dy));
         // 챌린지 설명은 10~50
         expect(find.text('10~50문제, 시간과 정답률로 기록에 도전'), findsOneWidget);
@@ -127,7 +127,7 @@ void main() {
       expect(find.text('50%'), findsOneWidget);
       await tester.tap(find.text('점수 기록 지우기'));
       await tester.pumpAndSettle();
-      expect(find.text('점수 기록을 지울까요?'), findsOneWidget);
+      expect(find.text('점수 기록을 지우시겠습니까?'), findsOneWidget);
       for (final s in ['푼 문제 수·정답률', '연속 일수', '챌린지 정답률·걸린 시간·최고 기록', '지난 문제 다시 보기 목록']) {
         expect(find.textContaining(keepWords(s)), findsOneWidget, reason: s);
       }

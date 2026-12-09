@@ -94,7 +94,7 @@ List<CheckIssue> findIssues(
     for (final e in list.where((e) => e.category != major)) {
       flaggedA.add(e.id);
       out.add(CheckIssue(CheckRule.mixedVendor, e,
-          '평소엔 ${categoryLabel(major)}로 분류한 업체예요 (${list.length}건 중 ${major == kCar ? car : ops}건)'));
+          '평소엔 ${categoryLabel(major)}로 분류한 업체입니다 (${list.length}건 중 ${major == kCar ? car : ops}건)'));
     }
   }
 
@@ -105,10 +105,10 @@ List<CheckIssue> findIssues(
     if (rec == null || rec.category == e.category) continue;
     if (rec.source == RecSource.learned) {
       if (mixedVendors.contains(merchantKey(e.merchant))) continue;
-      out.add(CheckIssue(CheckRule.recommendMismatch, e, '등록 업체는 ${categoryLabel(rec.category)}인데 ${categoryLabel(e.category!)}로 분류했어요'));
+      out.add(CheckIssue(CheckRule.recommendMismatch, e, '등록 업체는 ${categoryLabel(rec.category)}인데 ${categoryLabel(e.category!)}로 분류했습니다'));
     } else {
       out.add(CheckIssue(
-          CheckRule.recommendMismatch, e, '${categoryLabel(rec.category)} 추천 키워드가 들어 있는 가맹점이에요'));
+          CheckRule.recommendMismatch, e, '${categoryLabel(rec.category)} 추천 키워드가 들어 있는 가맹점입니다'));
     }
   }
 
@@ -135,7 +135,7 @@ List<CheckIssue> findIssues(
             e,
       ];
       if (g.length < 2) return;
-      out.add(CheckIssue(CheckRule.duplicate, g.last, '같은 결제가 ${g.length}번 들어온 것 같아요', g));
+      out.add(CheckIssue(CheckRule.duplicate, g.last, '같은 결제가 ${g.length}번 들어온 것 같습니다', g));
     }
 
     for (final e in list.skip(1)) {
@@ -152,7 +152,7 @@ List<CheckIssue> findIssues(
   // 승인 후 취소: 원승인·취소가 둘 다 분류된 묶음 하나 = 카드 하나
   for (final p in links.values) {
     if (!_classified(p.origin) || !_classified(p.cancel)) continue;
-    out.add(CheckIssue(CheckRule.cancelled, p.cancel, '승인했다가 취소한 결제예요. 합계는 0원이에요',
+    out.add(CheckIssue(CheckRule.cancelled, p.cancel, '승인했다가 취소한 결제입니다. 합계는 0원입니다',
         [p.origin, p.cancel], rebuyAfter(p, items, pairs)));
   }
 
@@ -160,22 +160,22 @@ List<CheckIssue> findIssues(
   for (final c in classified.where((e) => e.isCancel)) {
     final link = links[c.id];
     if (link == null) {
-      out.add(CheckIssue(CheckRule.cancelPair, c, '같은 금액의 원래 승인 내역이 없는 취소예요'));
+      out.add(CheckIssue(CheckRule.cancelPair, c, '같은 금액의 원래 승인 내역이 없는 취소입니다'));
       continue;
     }
     final o = link.origin;
     if (_classified(o) && o.category != c.category) {
       out.add(CheckIssue(CheckRule.cancelPair, c,
-          '원래 승인(${fmtDateTime(o.dateTime)})은 ${categoryLabel(o.category!)}로 분류돼 있어요'));
+          '원래 승인(${fmtDateTime(o.dateTime)})은 ${categoryLabel(o.category!)}로 분류돼 있습니다'));
     }
   }
 
   // e. 미래 날짜 / 1년보다 오래된 날짜: 들어올 때 판정해 둔 것만 (시간이 지났다고 새로 올리지 않음)
   for (final e in classified) {
     if (e.dateIssue == kDateFuture) {
-      out.add(CheckIssue(CheckRule.oddDate, e, '들어올 때 미래 날짜였어요. 붙여넣기 오류일 수 있어요'));
+      out.add(CheckIssue(CheckRule.oddDate, e, '들어올 때 미래 날짜였습니다. 붙여넣기 오류일 수 있습니다'));
     } else if (e.dateIssue == kDateOld) {
-      out.add(CheckIssue(CheckRule.oddDate, e, '들어올 때 1년보다 오래된 날짜였어요. 붙여넣기 오류일 수 있어요'));
+      out.add(CheckIssue(CheckRule.oddDate, e, '들어올 때 1년보다 오래된 날짜였습니다. 붙여넣기 오류일 수 있습니다'));
     }
   }
 

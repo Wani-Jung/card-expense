@@ -52,7 +52,7 @@ class QuizCategoryPicker extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                selected.isEmpty ? '분야를 하나 이상 골라 주세요' : '선택된 문제 $total개',
+                selected.isEmpty ? '분야를 하나 이상 골라 주십시오' : '선택된 문제 $total개',
                 style: TextStyle(fontSize: 12, color: selected.isEmpty ? kQuizMiss : const Color(0xFF5F6368)),
               ),
             ),

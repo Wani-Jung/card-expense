@@ -136,7 +136,7 @@ void main() {
 
       await tester.longPress(find.widgetWithText(KeywordChip, '세차'));
       await tester.pumpAndSettle();
-      expect(find.text("'세차'를 목록에서 뺄까요?"), findsOneWidget);
+      expect(find.text("'세차'를 목록에서 빼시겠습니까?"), findsOneWidget);
       await tester.tap(find.text('빼기'));
       await tester.pumpAndSettle();
       expect(b.keywords.map((k) => k.keyword), isNot(contains('세차')));

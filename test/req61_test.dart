@@ -63,8 +63,8 @@ void main() {
 
   group('A 불러오기 결과 문구', () {
     test('새로 넣었을 때: 중복이 있으면 한 줄 더', () {
-      expect(importAddedMessage(3, 0), '분류 대기에 3건 넣었어요');
-      expect(importAddedMessage(3, 2), '분류 대기에 3건 넣었어요\n이미 있던 2건은 건너뛰었어요');
+      expect(importAddedMessage(3, 0), '분류 대기에 3건 넣었습니다');
+      expect(importAddedMessage(3, 2), '분류 대기에 3건 넣었습니다\n이미 있던 2건은 건너뛰었습니다');
     });
 
     Future<void> pump(WidgetTester tester, ImportPreview p, {VoidCallback? onCardSettings}) async {
@@ -97,8 +97,8 @@ void main() {
     testWidgets('이미 다 있음: 제목·두 줄 본문, 진단 숫자 칸 없음', (tester) async {
       await pump(tester, const ImportPreview(scan, IngestReport(fresh: [], dup: 5, ignoredHits: [], rejected: [])));
       expect(find.byType(NoticeInfoIcon), findsOneWidget);
-      expect(find.text('새로 불러온 문자가 없어요'), findsOneWidget);
-      expect(find.text(keepWords('이 기간 카드 승인 문자 5건은\n모두 이미 들어와 있어요.')), findsOneWidget);
+      expect(find.text('새로 불러온 문자가 없습니다'), findsOneWidget);
+      expect(find.text(keepWords('이 기간 카드 승인 문자 5건은\n모두 이미 들어와 있습니다.')), findsOneWidget);
       for (final no in ['검사한 문자', '발신번호 일치', '카드번호 일치']) {
         expect(find.text(no), findsNothing, reason: no);
       }
@@ -113,13 +113,13 @@ void main() {
         const ImportPreview(scan, IngestReport(fresh: [], dup: 0, ignoredHits: [], rejected: [])),
         onCardSettings: () => opened++,
       );
-      expect(find.text('이 기간엔 카드 승인 문자가 없어요'), findsOneWidget);
-      expect(find.text(keepWords('카드 문자 설정의 카드번호 끝 4자리가\n맞는지 확인해 보세요.')), findsOneWidget);
+      expect(find.text('이 기간엔 카드 승인 문자가 없습니다'), findsOneWidget);
+      expect(find.text(keepWords('카드 문자 설정의 카드번호 끝 4자리가\n맞는지 확인해 보십시오.')), findsOneWidget);
       expect(find.text('검사한 문자'), findsNothing);
       await tester.tap(find.text('카드 문자 설정'));
       await tester.pumpAndSettle();
       expect(opened, 1);
-      expect(find.text('이 기간엔 카드 승인 문자가 없어요'), findsNothing); // 팝업은 닫힘
+      expect(find.text('이 기간엔 카드 승인 문자가 없습니다'), findsNothing); // 팝업은 닫힘
     });
 
     testWidgets('제목을 길게 누르면 숨은 진단: 찾은 문자·발신번호 일치·주소 형식만 (전체 개수 없음, REQ-66 B)', (tester) async {
@@ -127,7 +127,7 @@ void main() {
         tester,
         const ImportPreview(scan, IngestReport(fresh: [], dup: 5, ignoredHits: [], rejected: []), unique: 5, bySender: 5),
       );
-      await tester.longPress(find.text('새로 불러온 문자가 없어요'));
+      await tester.longPress(find.text('새로 불러온 문자가 없습니다'));
       await tester.pumpAndSettle();
       expect(find.text('불러오기 진단'), findsOneWidget);
       expect(find.text('찾은 카드 승인 문자'), findsOneWidget);

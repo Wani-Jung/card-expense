@@ -78,7 +78,7 @@ int? parseManwon(String input) {
   final t = input.trim().replaceAll(',', '');
   if (t.isEmpty) return null;
   final v = double.tryParse(t);
-  if (v == null || v < 0) throw const FormatException('만원 단위 숫자를 입력해주세요');
+  if (v == null || v < 0) throw const FormatException('만원 단위 숫자를 입력해 주십시오');
   return (v * 10000).round();
 }
 
@@ -119,10 +119,10 @@ bool carRemainWarn(int? carRem, int? totalRem) =>
 String carRemainWarnMessage(int carRem, int totalRem, MoneyUnit u) {
   String amt(int w) => moneyWithUnit(w, u);
   return totalRem >= 0
-      ? '차량비는 ${amt(carRem)} 남았지만,\n운영비가 초과돼서\n전체 남은 돈은 ${amt(totalRem)}이에요.\n\n'
-            '차량비를 다 쓰면 총액을 넘으니\n유의하세요.'
-      : '차량비는 ${amt(carRem)} 남았지만,\n운영비 초과로\n전체는 이미 ${amt(-totalRem)} 초과예요.\n\n'
-            '차량비를 더 쓰면 초과 금액이 커지니\n유의하세요.';
+      ? '차량비는 ${amt(carRem)} 남았지만,\n운영비가 초과돼서\n전체 남은 돈은 ${amt(totalRem)}입니다.\n\n'
+            '차량비를 다 쓰면 총액을 넘으니\n유의하십시오.'
+      : '차량비는 ${amt(carRem)} 남았지만,\n운영비 초과로\n전체는 이미 ${amt(-totalRem)} 초과입니다.\n\n'
+            '차량비를 더 쓰면 초과 금액이 커지니\n유의하십시오.';
 }
 
 /// 경고 팝업 제목
@@ -139,13 +139,13 @@ String totalRemainWithUnit(int totalRem, MoneyUnit u) =>
 bool showsRounding(MoneyUnit u) => u != MoneyUnit.won;
 
 /// '(반올림)' 을 누르면 보이는 안내
-const kRoundingNote = "칸마다 따로 반올림해서\n더한 값과 합계가 1 정도 다를 수 있어요.\n\n정확한 금액은 '원' 단위로 보세요.";
+const kRoundingNote = "칸마다 따로 반올림해서\n더한 값과 합계가 1 정도 다를 수 있습니다.\n\n정확한 금액은 '원' 단위로 보십시오.";
 
 /// 단위 옆 ⓘ 의 툴팁·읽어 주기 (REQ-67 6)
 const kRoundingTooltip = '반올림 안내';
 
 /// '(반올림)' 안내 팝업 제목 (REQ-59)
-const kRoundingTitle = '반올림해서 보여 줘요';
+const kRoundingTitle = '반올림해서 표시합니다';
 
 /// 천 단위 쉼표. 1234560 → "1,234,560"
 String groupDigits(int n) {
@@ -178,7 +178,7 @@ int? parseMoney(String input, MoneyUnit u) {
   final t = input.trim().replaceAll(',', '');
   if (t.isEmpty) return null;
   final v = int.tryParse(t);
-  if (v == null || v < 0) throw FormatException('${u.label} 단위 정수를 입력해주세요');
+  if (v == null || v < 0) throw FormatException('${u.label} 단위 정수를 입력해 주십시오');
   return u == MoneyUnit.thousand ? v * 1000 : v;
 }
 

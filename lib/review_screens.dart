@@ -79,8 +79,8 @@ String otherPendingLabel(int n) => '다른 달 미분류 $n건';
 /// 한꺼번에 무시 버튼 글자·확인창 문구 (REQ-69 C)
 /// 2.1.2: 버튼은 짧게 '미분류 n건 한꺼번에 무시'(대상은 그대로 이번 달 이전 건, 확인창 제목에 범위를 적음)
 String ignoreOldLabel(int n) => '미분류 $n건 한꺼번에 무시';
-String ignoreOldTitle(int n) => '이번 달 이전 미분류 $n건을 무시할까요?';
-const kIgnoreOldBody = '지우지 않고 무시한 내역으로 옮겨요.\n무시한 내역에서 언제든 되살릴 수 있어요.';
+String ignoreOldTitle(int n) => '이번 달 이전 미분류 $n건을 무시하시겠습니까?';
+const kIgnoreOldBody = '지우지 않고 무시한 내역으로 옮깁니다.\n무시한 내역에서 언제든 되살릴 수 있습니다.';
 
 /// 메뉴 > 내역 관리 > 미분류 내역. 모든 달의 분류 대기 건을 최신순으로.
 /// 버튼은 메인 분류 대기와 같은 동작 (추천 표시, 같은 업체 일괄 정리, 등록 업체 기억, 되돌리기).
@@ -120,7 +120,7 @@ class UnclassifiedScreen extends StatelessWidget {
           return Scaffold(
             appBar: AppBar(title: Text('미분류 내역 (${list.length}건)')),
             body: list.isEmpty
-                ? const Center(child: Text('미분류 내역이 없어요', style: TextStyle(color: Colors.black45)))
+                ? const Center(child: Text('미분류 내역이 없습니다', style: TextStyle(color: Colors.black45)))
                 : ListView(
                     padding: EdgeInsets.only(bottom: listBottomPad(context)),
                     children: [
@@ -201,7 +201,7 @@ class CheckScreen extends StatelessWidget {
           return Scaffold(
             appBar: AppBar(title: Text('확인 필요 내역 (${all.length}건)')),
             body: all.isEmpty
-                ? const Center(child: Text('확인이 필요한 내역이 없어요', style: TextStyle(color: Colors.black45)))
+                ? const Center(child: Text('확인이 필요한 내역이 없습니다', style: TextStyle(color: Colors.black45)))
                 : ListView(
                     padding: EdgeInsets.only(bottom: listBottomPad(context)),
                     children: [
@@ -255,7 +255,7 @@ class CheckScreen extends StatelessWidget {
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
         ),
         onPressed: onPressed,
-        child: const Text('이대로 맞아요'),
+        child: const Text('이대로 맞습니다'),
       );
 
   /// [X로 변경]: 테두리만, 글자는 바꿀 분류 색 (운영비 노랑은 흰 바탕에서 안 보여 진한 갈색 글자 + 노랑 테두리)
@@ -295,7 +295,7 @@ class CheckScreen extends StatelessWidget {
             Text('${hm(i.rebuy!.dateTime)} 재결제 ${won(i.rebuy!.amount)} 있음',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF5F6368))),
           const SizedBox(height: 10),
-          _smallOutlined('확인했어요', () => onConfirmCancel(i)),
+          _smallOutlined('확인했습니다', () => onConfirmCancel(i)),
         ]),
       ),
     );
@@ -330,7 +330,7 @@ class CheckScreen extends StatelessWidget {
           Text(i.reason, style: const TextStyle(fontSize: 12, color: Color(0xFF5F6368))),
           const SizedBox(height: 10),
           Wrap(spacing: 6, runSpacing: 10, children: [
-            _smallOutlined('둘 다 맞아요', () => onOk(i)),
+            _smallOutlined('둘 다 맞습니다', () => onOk(i)),
             // 가장 늦은 건을 무시, 원본은 가장 이른 건
             _smallOutlined('하나 무시', () => onIgnoreDuplicate(i.group.last, first)),
           ]),
@@ -383,7 +383,7 @@ class _ConfirmedScreenState extends State<ConfirmedScreen> {
         appBar: AppBar(title: Text('분류한 내역 (${list.length}건)')),
         body: !any
             ? const Center(
-                child: Text('분류한 내역이 없어요', style: TextStyle(color: Colors.black45)),
+                child: Text('분류한 내역이 없습니다', style: TextStyle(color: Colors.black45)),
               )
             : ListView(
                 padding: EdgeInsets.only(bottom: listBottomPad(context)),
@@ -408,7 +408,7 @@ class _ConfirmedScreenState extends State<ConfirmedScreen> {
                     const Padding(
                       padding: EdgeInsets.all(32),
                       child: Center(
-                        child: Text('조건에 맞는 내역이 없어요', style: TextStyle(color: Colors.black45)),
+                        child: Text('조건에 맞는 내역이 없습니다', style: TextStyle(color: Colors.black45)),
                       ),
                     ),
                   for (final (i, e) in list.indexed) ...[

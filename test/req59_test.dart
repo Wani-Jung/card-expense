@@ -92,7 +92,7 @@ void main() {
       await pump(tester, ingestResultDialog('붙여넣은 문자', report, 0));
       expect(find.byType(NoticeInfoIcon), findsOneWidget);
       // REQ-67 14: 결과를 말하는 제목 + 항목별 한 줄 (0건 줄은 뺌)
-      expect(find.text('넣을 승인 문자가 없어요'), findsOneWidget);
+      expect(find.text('넣을 승인 문자가 없습니다'), findsOneWidget);
       expect(find.text(keepWords('이미 있는 문자 1건\n승인 문자 아님 1건')), findsOneWidget);
       expect(find.text('추가'), findsNothing);
       await tester.tap(find.text('승인 문자 아님 1건 내용 보기'));
@@ -103,7 +103,7 @@ void main() {
     });
 
     test('(반올림) 안내 문구는 줄을 직접 나눔', () {
-      expect(kRoundingNote.split('\n'), ['칸마다 따로 반올림해서', '더한 값과 합계가 1 정도 다를 수 있어요.', '', "정확한 금액은 '원' 단위로 보세요."]);
+      expect(kRoundingNote.split('\n'), ['칸마다 따로 반올림해서', '더한 값과 합계가 1 정도 다를 수 있습니다.', '', "정확한 금액은 '원' 단위로 보십시오."]);
       expect(kRoundingTitle, isNotEmpty);
     });
   });

@@ -153,7 +153,7 @@ void main() {
     expect(s.percent, 67);
     expect(s.menuText('2026-10-31'), '연속 2일 · 정답률 67%');
     expect(s.records[1].toJson(), {'d': '2026-10-31', 'id': 'q2', 'c': false, 'ok': false, 's': 'extra'});
-    expect((await _store()).menuText('2026-10-31'), '오늘의 문제를 풀어보세요');
+    expect((await _store()).menuText('2026-10-31'), '오늘의 문제를 풀어 보십시오');
   });
 
   test('스위치 삭제: 예전에 꺼 둔 기기(quiz_enabled_v1=false)도 그날 처음이면 뜸', () async {

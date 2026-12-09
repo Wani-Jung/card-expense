@@ -470,7 +470,7 @@ class QuizStore {
   /// 메뉴 설명 "연속 N일 · 정답률 NN%". 연속이 없으면 "오늘의 문제를 풀어보세요"
   String menuText(String today) {
     final s = streak(today);
-    if (s == 0) return '오늘의 문제를 풀어보세요';
+    if (s == 0) return '오늘의 문제를 풀어 보십시오';
     final p = percent;
     return p == null ? '연속 $s일' : '연속 $s일 · 정답률 $p%';
   }

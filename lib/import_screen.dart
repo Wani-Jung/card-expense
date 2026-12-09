@@ -81,8 +81,8 @@ bool quickSelected(QuickRange q, DateTime from, DateTime to, DateTime now) {
 /// 기간이 잘못됐으면 이유, 괜찮으면 null. 1년보다 이른 시작일은 허용.
 String? importRangeError(DateTime from, DateTime to, DateTime now) {
   final today = _day(now);
-  if (_day(to).isAfter(today) || _day(from).isAfter(today)) return '미래 날짜는 고를 수 없어요';
-  if (_day(from).isAfter(_day(to))) return '시작일이 종료일보다 늦어요';
+  if (_day(to).isAfter(today) || _day(from).isAfter(today)) return '미래 날짜는 고를 수 없습니다';
+  if (_day(from).isAfter(_day(to))) return '시작일이 종료일보다 늦습니다';
   return null;
 }
 
@@ -120,15 +120,15 @@ DateTime catchUpMarkAfter(DateTime? old, DateTime readEnd, DateTime now) {
     (start: _day(mark), end: now.add(const Duration(minutes: 1)));
 
 /// 새로고침 결과 문구: 넣은 게 있으면 '분류 대기에 n건 넣었어요', 없으면 아래
-const kRefreshNothing = '새 결제 문자가 없어요';
+const kRefreshNothing = '새 결제 문자가 없습니다';
 
 /// 새로고침했는데 '지난 문자 불러오기'를 한 번도 안 했을 때 안내 팝업 (2.1.7)
-const kRefreshNeedImportTitle = '지난 문자 불러오기를 먼저 해 주세요';
-const kRefreshNeedImportBody = '지난 문자 불러오기를 한 번 하면,\n그 뒤로는 새로고침할 때\n이후의 카드 문자를 찾아 채워요.';
+const kRefreshNeedImportTitle = '지난 문자 불러오기를 먼저 해 주십시오';
+const kRefreshNeedImportBody = '지난 문자 불러오기를 한 번 하면,\n그 뒤로는 새로고침할 때\n이후의 카드 문자를 찾아 채웁니다.';
 
 /// 새로고침했는데 문자 권한이 꺼져 있을 때 안내 팝업 (2.1.7). [권한 켜기] → 안내 화면 → 권한 창 → 지난 문자 불러오기
-const kRefreshNeedSmsTitle = '문자 권한을 켜 주세요';
-const kRefreshNeedSmsBody = '새로고침으로 카드 문자를 채우려면\n문자 읽기 권한이 필요해요.';
+const kRefreshNeedSmsTitle = '문자 권한을 켜 주십시오';
+const kRefreshNeedSmsBody = '새로고침으로 카드 문자를 채우려면\n문자 읽기 권한이 필요합니다.';
 
 /// 기준점이 없을 때 저장된 내역으로 잡는 기준점 (2.1.7): 가장 최근 결제 일시. 내역이 없으면 null(아무것도 안 함)
 /// — 업데이트로 온 기존 사용자·불러오기 없이 실시간으로 한 건이라도 들어온 사용자도 그 뒤로는 빈틈 없이 채워지게
@@ -326,7 +326,7 @@ class _ImportRangePanelState extends State<ImportRangePanel> {
       final r = await widget.preview(q.start, q.end);
       if (mounted) setState(() => _result = r);
     } on PlatformException catch (e) {
-      if (mounted) setState(() => _failure = e.code == 'NO_PERMISSION' ? '문자 권한을 먼저 허용해주세요' : '읽기 실패: ${e.message}');
+      if (mounted) setState(() => _failure = e.code == 'NO_PERMISSION' ? '문자 권한을 먼저 허용해 주십시오' : '읽기 실패: ${e.message}');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -360,7 +360,7 @@ class _ImportRangePanelState extends State<ImportRangePanel> {
       children: [
         if (widget.showIntro) ...[
           Text(
-            keepWords('고른 기간의 문자함(SMS·MMS·RCS)에서 카드 승인 문자만 찾아요.'),
+            keepWords('고른 기간의 문자함(SMS·MMS·RCS)에서 카드 승인 문자만 찾습니다.'),
             style: const TextStyle(fontSize: 13, color: Color(0xFF5F6368)),
           ),
           const SizedBox(height: 12),
@@ -464,12 +464,12 @@ class _ImportRangePanelState extends State<ImportRangePanel> {
 
 /// 새로 넣었을 때 (메인 스낵바·사전입력 3단계 공용). 중복이 있으면 한 줄 더
 String importAddedMessage(int added, int skipped) =>
-    ['분류 대기에 $added건 넣었어요', if (skipped > 0) '이미 있던 $skipped건은 건너뛰었어요'].join('\n');
+    ['분류 대기에 $added건 넣었습니다', if (skipped > 0) '이미 있던 $skipped건은 건너뛰었습니다'].join('\n');
 
-const kNoNewImportTitle = '새로 불러온 문자가 없어요';
-const kNoApprovalTitle = '이 기간엔 카드 승인 문자가 없어요';
-const kNoApprovalBody = '카드 문자 설정의 카드번호 끝 4자리가\n맞는지 확인해 보세요.';
-String noNewImportBody(int n) => '이 기간 카드 승인 문자 $n건은\n모두 이미 들어와 있어요.';
+const kNoNewImportTitle = '새로 불러온 문자가 없습니다';
+const kNoApprovalTitle = '이 기간엔 카드 승인 문자가 없습니다';
+const kNoApprovalBody = '카드 문자 설정의 카드번호 끝 4자리가\n맞는지 확인해 보십시오.';
+String noNewImportBody(int n) => '이 기간 카드 승인 문자 $n건은\n모두 이미 들어와 있습니다.';
 
 /// 새로 넣은 게 없을 때의 팝업. 승인 문자가 아예 없으면 카드번호 확인 안내 + [카드 문자 설정] 작은 링크.
 /// 제목을 길게 누르면 [importDiagDialog] (검사 건수·주소 형식).

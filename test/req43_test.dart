@@ -73,7 +73,7 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
         await tester.pumpAndSettle();
         expect(calls, contains('playUpdateCheck'));
-        expect(find.text('지금은 확인할 수 없어요'), findsOneWidget);
+        expect(find.text('지금은 확인할 수 없습니다'), findsOneWidget);
         expect(find.text('Play 스토어에서 보기'), findsOneWidget);
       } else {
         expect(find.text('업데이트 확인'), findsOneWidget);

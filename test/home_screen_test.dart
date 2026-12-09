@@ -185,7 +185,7 @@ void main() {
     }
     expect(tester.widget<Text>(find.text('지난 문자 불러오기')).style?.fontWeight, FontWeight.bold);
 
-    for (final (t, empty) in [('미분류 내역', '미분류 내역이 없어요'), ('확인 필요 내역', '확인이 필요한 내역이 없어요'), ('무시한 내역', '무시한 내역이 없어요')]) {
+    for (final (t, empty) in [('미분류 내역', '미분류 내역이 없습니다'), ('확인 필요 내역', '확인이 필요한 내역이 없습니다'), ('무시한 내역', '무시한 내역이 없습니다')]) {
       await tester.tap(find.text(t));
       await tester.pumpAndSettle();
       expect(find.text(empty), findsOneWidget);
@@ -244,7 +244,7 @@ void main() {
 
     await tester.tap(find.text('차량비').first);
     await tester.pumpAndSettle();
-    expect(find.text('동일업체 무시·대기 내역 2건도\n차량비로 분류할까요?'), findsOneWidget);
+    expect(find.text('동일업체 무시·대기 내역 2건도\n차량비로 분류하시겠습니까?'), findsOneWidget);
     await tester.tap(find.text('모두 정리'));
     await tester.pumpAndSettle();
     // 직접 무시 2건 + 대기 1건이 차량비로, 중복으로 무시한 건은 그대로
@@ -275,15 +275,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await waitQuiz(tester);
     expect(find.text('오늘의 안전 OX'), findsOneWidget);
-    expect(find.text('아래로 내리거나 ✕를 누르면 바로 닫혀요'), findsOneWidget);
+    expect(find.text('아래로 내리거나 ✕를 누르면 바로 닫힙니다'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('quiz_last_day_v1'), quizDay(DateTime.now()));
 
     await tester.tap(find.text('O'));
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^(정답이에요|아쉬워요)')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^(정답입니다|오답입니다)')), findsOneWidget);
     expect(find.textContaining('근거: '), findsOneWidget);
-    expect(find.text('아래로 내리거나 ✕를 누르면 바로 닫혀요'), findsNothing);
+    expect(find.text('아래로 내리거나 ✕를 누르면 바로 닫힙니다'), findsNothing);
     expect(prefs.getStringList('quiz_log_v1'), hasLength(1));
     // 답은 다시 못 바꿈
     await tester.tap(find.text('X'), warnIfMissed: false);
@@ -339,7 +339,7 @@ void main() {
     expect(find.text('메뉴'), findsOneWidget);
     expect(find.text('결제내역'), findsOneWidget);
     // 결과(테스트에서는 네트워크 없음 → 실패)는 메뉴 위 공용 팝업으로 (REQ-64)
-    expect(find.text('지금은 확인할 수 없어요'), findsOneWidget);
+    expect(find.text('지금은 확인할 수 없습니다'), findsOneWidget);
   }, skip: isStoreChannel); // 스토어판은 '버전 정보' (req43·req64 테스트가 확인)
 
   testWidgets('오늘의 안전 OX: 새 스위치가 켜져 있으면 예전 키(quiz_enabled_v1=false)와 상관없이 뜸', (tester) async {
@@ -396,12 +396,12 @@ void main() {
       await tester.tap(find.text('안전 OX 챌린지'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pumpAndSettle();
-      expect(find.text('몇 문제에 도전할까요?'), findsOneWidget);
+      expect(find.text('몇 문제에 도전하시겠습니까?'), findsOneWidget);
       await tester.tap(find.byTooltip('뒤로'));
       await tester.pumpAndSettle();
 
       // 안전 OX Quiz 화면 '점수 기록 지우기' 위 스위치로 켜기
-      expect(find.text(keepWords('켜면 앱을 열 때 하루 한 번 안전 OX 퀴즈가 나와요.')), findsOneWidget);
+      expect(find.text(keepWords('켜면 앱을 열 때 하루 한 번 안전 OX 퀴즈가 나옵니다.')), findsOneWidget);
       expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isFalse);
       await tester.tap(find.text('매일 OX 퀴즈'));
       await tester.pumpAndSettle();

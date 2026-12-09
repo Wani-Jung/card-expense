@@ -47,7 +47,7 @@ void main() {
     expect(cancelled.single.rebuy, a2);
   });
 
-  test('확인했어요(취소로 상쇄) 하면 합계 그대로, 승인 후 취소에서 빠짐. 되살리기 기억 키로 다시 안 뜸', () {
+  test('확인했습니다(취소로 상쇄) 하면 합계 그대로, 승인 후 취소에서 빠짐. 되살리기 기억 키로 다시 안 뜸', () {
     final items = [a1, c, a2];
     final issue = _of(_issues(items), CheckRule.cancelled).single;
     for (final t in issue.group) {

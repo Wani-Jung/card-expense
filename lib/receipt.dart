@@ -151,10 +151,10 @@ class ReceiptStore {
 
 /// 스캐너를 못 열 때 안내 (2.2.2: 이유 한 줄을 같이 보여 원인을 찾게)
 String scanErrorText(String code, String? message) {
-  if (code == 'MODULE_DOWNLOADING') return '스캐너를 내려받는 중이에요. 잠시 뒤 다시 눌러 주세요';
+  if (code == 'MODULE_DOWNLOADING') return '스캐너를 내려받는 중입니다. 잠시 뒤 다시 눌러 주십시오';
   final m = (message ?? code).trim();
   final short = m.length > 160 ? '${m.substring(0, 160)}…' : m;
-  return short.isEmpty ? '영수증 스캐너를 열 수 없어요' : '영수증 스캐너를 열 수 없어요\n($short)';
+  return short.isEmpty ? '영수증 스캐너를 열 수 없습니다' : '영수증 스캐너를 열 수 없습니다\n($short)';
 }
 
 /// 화면 이름 (메뉴 항목·앱바)
@@ -304,7 +304,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
         body: Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context) - 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주세요.'), style: const TextStyle(fontSize: 17)),
+            Text(keepWords('아래 흰 칸에 영수증에 쓰던 서명을 써 주십시오.'), style: const TextStyle(fontSize: 17)),
             const SizedBox(height: 4),
             const Text('(예: 한★공 홍길동)',
                 key: ValueKey('sign_example'), style: TextStyle(fontSize: 15, color: Color(0xFF5F6368))),
@@ -501,7 +501,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       _sign = png;
       _signSize = size;
     });
-    _toast('서명을 저장했어요');
+    _toast('서명을 저장했습니다');
   }
 
   Future<void> _scan() async {
@@ -536,7 +536,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('받는 메일 주소'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(keepWords('영수증을 보낼 회사 메일 주소를 넣어 주세요. 다음부터는 자동으로 채워요.'),
+          Text(keepWords('영수증을 보낼 회사 메일 주소를 넣어 주십시오. 다음부터는 자동으로 채웁니다.'),
               style: const TextStyle(fontSize: 13, color: Color(0xFF5F6368))),
           const SizedBox(height: 8),
           TextField(
@@ -555,7 +555,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     );
     if (v == null) return null;
     if (!looksLikeMail(v)) {
-      if (mounted) _toast('메일 주소 모양이 아니에요');
+      if (mounted) _toast('메일 주소 모양이 아닙니다');
       return null;
     }
     await widget.store.setMail(v);
@@ -592,14 +592,14 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       final ok = await widget.sendMail(path: file.path, to: to, subject: receiptMailSubject(now));
       if (!mounted) return;
       if (!ok) {
-        _toast('메일 앱을 열 수 없어요');
+        _toast('메일 앱을 열 수 없습니다');
       } else {
         // 메일 앱으로 넘긴 뒤엔 이 화면을 닫아 메뉴로 (2.2.7, 메일 앱에서 돌아오면 메뉴)
-        _toast('메일 앱으로 넘겼어요');
+        _toast('메일 앱으로 넘겼습니다');
         Navigator.of(context).maybePop();
       }
     } catch (_) {
-      if (mounted) _toast('PDF 를 만들지 못했어요');
+      if (mounted) _toast('PDF 를 만들지 못했습니다');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -667,7 +667,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         const SizedBox(height: 8),
         if (hasReceipt)
           Text(
-            keepWords(hasSign ? '서명을 손가락으로 끌어서 원하는 곳에 옮길 수 있어요' : '서명을 한 번 등록해 두면 다음부터는 바로 얹어요'),
+            keepWords(hasSign ? '서명을 손가락으로 끌어서 원하는 곳에 옮길 수 있습니다' : '서명을 한 번 등록해 두면 다음부터는 바로 얹습니다'),
             key: const ValueKey('receipt_hint'),
             textAlign: TextAlign.center,
             style: hintStyle,
@@ -778,7 +778,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.receipt_long_outlined, size: 40, color: Color(0xFFBDC1C6)),
                       const SizedBox(height: 8),
-                      Text(keepWords('영수증을 찍거나 사진을 고르면\n여기에 A4 로 보여요'),
+                      Text(keepWords('영수증을 찍거나 사진을 고르면\n여기에 A4 로 보입니다'),
                           textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF9AA0A6))),
                     ]),
                   ),

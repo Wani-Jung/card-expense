@@ -109,17 +109,17 @@ void main() {
     test('문구: 합계 양수/음수, 단위별 금액', () {
       expect(
         carRemainWarnMessage(101000, 64000, MoneyUnit.won),
-        '차량비는 101,000원 남았지만,\n운영비가 초과돼서\n전체 남은 돈은 64,000원이에요.\n\n차량비를 다 쓰면 총액을 넘으니\n유의하세요.',
+        '차량비는 101,000원 남았지만,\n운영비가 초과돼서\n전체 남은 돈은 64,000원입니다.\n\n차량비를 다 쓰면 총액을 넘으니\n유의하십시오.',
       );
       expect(
         carRemainWarnMessage(101000, -50000, MoneyUnit.won),
-        '차량비는 101,000원 남았지만,\n운영비 초과로\n전체는 이미 50,000원 초과예요.\n\n차량비를 더 쓰면 초과 금액이 커지니\n유의하세요.',
+        '차량비는 101,000원 남았지만,\n운영비 초과로\n전체는 이미 50,000원 초과입니다.\n\n차량비를 더 쓰면 초과 금액이 커지니\n유의하십시오.',
       );
       expect(carRemainWarnMessage(101000, 64000, MoneyUnit.thousand), startsWith('차량비는 101천원 남았지만'));
-      expect(carRemainWarnMessage(101000, 64000, MoneyUnit.thousand), contains('전체 남은 돈은 64천원이에요'));
+      expect(carRemainWarnMessage(101000, 64000, MoneyUnit.thousand), contains('전체 남은 돈은 64천원입니다'));
       expect(carRemainWarnMessage(345000, 64000, MoneyUnit.man), startsWith('차량비는 35만원 남았지만'));
-      expect(carRemainWarnMessage(345000, 64000, MoneyUnit.man), contains('전체 남은 돈은 6만원이에요'));
-      expect(carRemainWarnMessage(345000, 0, MoneyUnit.man), contains('전체 남은 돈은 0만원이에요'));
+      expect(carRemainWarnMessage(345000, 64000, MoneyUnit.man), contains('전체 남은 돈은 6만원입니다'));
+      expect(carRemainWarnMessage(345000, 0, MoneyUnit.man), contains('전체 남은 돈은 0만원입니다'));
     });
 
     testWidgets('운영비 초과로 합계 잔여 < 차량비 잔여 → 아이콘, 숫자는 자기 값, 칸 탭으로 안내', (tester) async {
@@ -167,7 +167,7 @@ void main() {
       await pumpMonth(tester, total: 1000000, car: 400000, usedCar: 300000, usedOps: 750000);
       await tester.tap(warn);
       await tester.pumpAndSettle();
-      expect(find.textContaining(keepWords('전체는 이미 50,000원 초과예요')), findsOneWidget);
+      expect(find.textContaining(keepWords('전체는 이미 50,000원 초과입니다')), findsOneWidget);
       expect(find.text('초과 50,000원'), findsOneWidget); // 전체 잔여 칸
     });
 

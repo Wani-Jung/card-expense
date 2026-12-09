@@ -32,9 +32,9 @@ Future<UpdateCheck> checkPlayUpdate(String current, {Future<Map<String, dynamic>
   }
 }
 
-const kUpdateAvailableTitle = '새 버전이 있어요';
-const kUpdateLatestTitle = '최신 버전이에요';
-const kUpdateFailedTitle = '지금은 확인할 수 없어요';
+const kUpdateAvailableTitle = '새 버전이 있습니다';
+const kUpdateLatestTitle = '최신 버전입니다';
+const kUpdateFailedTitle = '지금은 확인할 수 없습니다';
 
 /// 결과 팝업. [onUpdate]: 업데이트 있음의 [업데이트]/[내려받기]. [onStore]: 스토어판 확인 실패의 [Play 스토어에서 보기]
 Widget updateResultDialog(
@@ -47,7 +47,7 @@ Widget updateResultDialog(
     icon: const NoticeInfoIcon(),
     title: kUpdateAvailableTitle,
     body: [
-      '지금 v${c.current} 쓰는 중이에요.',
+      '지금 v${c.current} 쓰는 중입니다.',
       if (c.latest != null) '새 버전: ${c.latest}',
     ].join('\n'),
     okLabel: store ? '업데이트' : '내려받기',
@@ -63,8 +63,8 @@ Widget updateResultDialog(
     icon: const NoticeInfoIcon(),
     title: kUpdateFailedTitle,
     body: store
-        ? 'Play 스토어에서 설치한 앱에서만\n확인할 수 있어요. 인터넷 연결도\n확인해 보세요.'
-        : '인터넷 연결을 확인하고\n잠시 뒤 다시 눌러 보세요.',
+        ? 'Play 스토어에서 설치한 앱에서만\n확인할 수 있습니다. 인터넷 연결도\n확인해 보십시오.'
+        : '인터넷 연결을 확인하고\n잠시 뒤 다시 눌러 보십시오.',
     okLabel: store ? 'Play 스토어에서 보기' : '확인',
     onOk: store ? onStore : null,
     cancelLabel: store ? '닫기' : null,
