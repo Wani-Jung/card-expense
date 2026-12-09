@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 메인 화면이 그려지는지 (표·월 진행 표시줄·◀ ▶), 넘김·표시줄 터치가 동작하는지.
+/// 메인 화면이 그려지는지 (표·◀ ▶), 넘김·제목 눌러 년·월 고르기가 동작하는지.
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -51,13 +51,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('월 진행 표시줄 1~12, ◀ ▶ 위치 고정, 표시줄 터치로 이동', (tester) async {
+  testWidgets('월 진행 표시줄 없음, ◀ ▶ 위치 고정, 제목 눌러 년·월 고르기 (2.3.3)', (tester) async {
     await pumpHome(tester);
     final now = DateTime.now();
     expect(find.text('${now.year}년 ${now.month}월'), findsOneWidget);
-    for (var m = 1; m <= 12; m++) {
-      expect(find.text('$m'), findsWidgets);
-    }
+    expect(find.text('12'), findsNothing);
 
     final prev = tester.getTopLeft(find.byTooltip('이전'));
     final next = tester.getTopLeft(find.byTooltip('다음'));
@@ -78,11 +76,23 @@ void main() {
     }
     expect(sawCombined, isTrue);
 
-    // 표시줄 숫자 터치 → 그 달 월 화면
-    // (넘기다 보면 해가 바뀔 수 있으니 연도는 보지 않음)
-    await tester.tap(find.text('7').first);
+    // 제목 터치 → 년·월 고르기 → 이전 해 7월 → 그 달 월 화면(1개월 보기처럼)
+    await tester.tap(find.byKey(const ValueKey('month_title')));
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r'^\d{4}년 7월$')), findsOneWidget);
+    final yearText = tester.widget<Text>(find.textContaining(RegExp(r'^\d{4}년$'))).data!;
+    final y = int.parse(yearText.replaceAll('년', ''));
+    await tester.tap(find.byTooltip('이전 해'));
+    await tester.pumpAndSettle();
+    expect(find.text('${y - 1}년'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pick_month_7')));
+    await tester.pumpAndSettle();
+    expect(find.text('${y - 1}년 7월'), findsOneWidget);
+    // 바깥을 누르면 그대로
+    await tester.tap(find.byKey(const ValueKey('month_title')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('${y - 1}년 7월'), findsOneWidget);
   });
 
   testWidgets('요약표 좌우 스와이프 = ◀ ▶, 짧게 밀면 그대로', (tester) async {

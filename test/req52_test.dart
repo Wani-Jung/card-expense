@@ -210,10 +210,12 @@ void main() {
       expect(find.text(title(periodMonths(viewed, PeriodMode.evenOdd).first, PeriodMode.single)), findsOneWidget);
     });
 
-    testWidgets('연말 묶음: 12월에서 짝홀 → 12월~다음 해 1월 합산, 월 숫자를 누르면 그 달 월 화면', (tester) async {
+    testWidgets('연말 묶음: 12월에서 짝홀 → 12월~다음 해 1월 합산, 제목 눌러 고른 달은 그 달 월 화면', (tester) async {
       await pumpMonth(tester, total: 1000000, car: 400000);
       final y = DateTime.now().year;
-      await tester.tap(find.text('12').first);
+      await tester.tap(find.byKey(const ValueKey('month_title')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pick_month_12')));
       await tester.pumpAndSettle();
       expect(find.text('$y년 12월'), findsOneWidget);
       await pickMode(tester, '1개월', periodModeLabel(PeriodMode.evenOdd));

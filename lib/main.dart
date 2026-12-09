@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_update.dart';
 import 'budget.dart';
+import 'month_picker.dart';
 import 'cancel_link.dart';
 import 'category_badge.dart';
 import 'check.dart';
@@ -381,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
       : PeriodView(periodMonths(DateTime.now(), _period).first, combined: true);
   DateTime get _month => _view.month;
 
-  /// 틀고정 영역(월 진행 표시줄·◀ ▶·요약표). 높이가 화면의 절반을 넘으면 고정을 푼다.
+  /// 틀고정 영역(◀ ▶·요약표). 높이가 화면의 절반을 넘으면 고정을 푼다.
   final _fixedKey = GlobalKey();
   bool _freeze = true;
 
@@ -1528,25 +1529,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
           IconButton(icon: const Icon(Icons.settings_outlined), tooltip: '메뉴', onPressed: _openMenu),
         ],
       ),
-      // 틀고정: 위쪽(월 진행 표시줄·◀ ▶·요약표)은 고정, 그 아래(안내·분류 대기·내역)만 세로 스크롤.
+      // 틀고정: 위쪽(◀ ▶·요약표)은 고정, 그 아래(안내·분류 대기·내역)만 세로 스크롤.
       // 화면이 낮아 고정 영역이 절반을 넘으면 고정을 풀고 전체를 한 번에 스크롤한다 (잘림 방지).
       body: LayoutBuilder(builder: (context, box) {
         _checkFreeze(box.maxHeight);
         final fixed = KeyedSubtree(
           key: _fixedKey,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-              _MonthStrip(
-                year: _month.year,
-                selected: months,
-                pair: _period == PeriodMode.single ? const [] : periodMonths(_month, _period),
-                // 숫자를 누르면 그 달의 월 화면으로
-                onPick: (m) => setState(() {
-                  _slideDir = 0;
-                  _view = PeriodView(DateTime(_month.year, m));
-                }),
-              ),
               _MonthHeader(
                 title: _view.title(_period),
+                // 2.3.3: 월 진행 표시줄(1~12) 대신 제목을 누르면 년·월 고르기 → 그 달 월 화면
+                onPick: () async {
+                  final picked = await showMonthPicker(context, _view.month);
+                  if (picked == null || !mounted) return;
+                  setState(() {
+                    _slideDir = 0;
+                    _view = PeriodView(picked);
+                  });
+                },
                 onPrev: () => _step(-1),
                 onNext: () => _step(1),
               ),
@@ -2057,8 +2057,8 @@ class _PendingCardState extends State<_PendingCard> {
 
 class _MonthHeader extends StatelessWidget {
   final String title;
-  final VoidCallback onPrev, onNext;
-  const _MonthHeader({required this.title, required this.onPrev, required this.onNext});
+  final VoidCallback onPrev, onNext, onPick;
+  const _MonthHeader({required this.title, required this.onPrev, required this.onNext, required this.onPick});
 
   /// ◀ ▶ 는 좌우 끝 고정(48×48). 제목 길이가 바뀌어도 화살표는 안 움직이고, 길면 글자만 줄어든다.
   @override
@@ -2077,10 +2077,23 @@ class _MonthHeader extends StatelessWidget {
       arrow(Icons.arrow_left, onPrev, '이전'),
       Expanded(
         child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(title,
-                maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          child: InkWell(
+            key: const ValueKey('month_title'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: onPick,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(title,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const Icon(Icons.arrow_drop_down, size: 22, color: kSubText),
+                ]),
+              ),
+            ),
           ),
         ),
       ),
@@ -2212,80 +2225,6 @@ class _CheckBanner extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// 월 진행 표시줄 (1~12). 보는 달은 골드 동그라미, 홀짝·짝홀 묶음은 연회색 캡슐,
-/// 오늘이 속한 실제 이번 달은 숫자 아래 점, 지난 달은 진한 회색·안 온 달은 연한 회색.
-class _MonthStrip extends StatelessWidget {
-  final int year;
-  final List<DateTime> selected; // 골드 동그라미 (합산 화면이면 두 달)
-  final List<DateTime> pair; // 연회색 캡슐 (홀짝·짝홀 묶음)
-  final ValueChanged<int> onPick;
-  const _MonthStrip({required this.year, required this.selected, required this.pair, required this.onPick});
-
-  static const _capsule = Color(0xFFE1E4E8); // 2.2.11 회색 바탕에서도 보이게
-  static const _future = Color(0xFFBDBDBD);
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    bool inYear(DateTime d, int m) => d.year == year && d.month == m;
-    final inPair = [for (var m = 1; m <= 12; m++) pair.any((d) => inYear(d, m))];
-
-    Widget cell(int m) {
-      final isSel = selected.any((d) => inYear(d, m));
-      final isNow = now.year == year && now.month == m;
-      final past = year < now.year || (year == now.year && m <= now.month);
-      // 캡슐: 묶음 안에서 왼쪽 끝·오른쪽 끝만 둥글게 (연도를 넘는 묶음은 이 해에 한 달만 보이므로 양쪽 둥글게)
-      BorderRadius? radius;
-      if (inPair[m - 1]) {
-        final left = m == 1 || !inPair[m - 2];
-        final right = m == 12 || !inPair[m];
-        radius = BorderRadius.horizontal(
-          left: left ? const Radius.circular(15) : Radius.zero,
-          right: right ? const Radius.circular(15) : Radius.zero,
-        );
-      }
-      return Expanded(
-        child: InkWell(
-          onTap: () => onPick(m),
-          customBorder: const CircleBorder(),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              height: 30,
-              decoration: radius == null ? null : BoxDecoration(color: _capsule, borderRadius: radius),
-              alignment: Alignment.center,
-              child: Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: isSel ? const BoxDecoration(color: kInk, shape: BoxShape.circle) : null,
-                child: Text(
-                  '$m',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                    color: isSel ? Colors.white : (past ? kSubText : _future),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(color: isNow ? kSubText : null, shape: BoxShape.circle),
-            ),
-          ]),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(children: [for (var m = 1; m <= 12; m++) cell(m)]),
-    );
-  }
 }
 
 /// 합산 화면 내역 목록에서 달이 바뀌는 지점의 작은 구분선.
@@ -2514,6 +2453,11 @@ class _BudgetTable extends StatelessWidget {
             child: Container(
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+              // 2.3.3: 표 바깥 테두리를 희미하게 (색 칸 위에 그려서 둥근 모서리까지 이어지게)
+              foregroundDecoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFD5D9DE)),
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Table(
           border: const TableBorder(
             horizontalInside: BorderSide(color: Color(0xFFECEEF0)),
