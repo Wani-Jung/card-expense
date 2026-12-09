@@ -31,9 +31,11 @@ void main() {
   testWidgets('처음 설치: 주요 기능 안내 → X 로 닫고 다시 안 뜸', (tester) async {
     final p = await pumpApp(tester, {});
     expect(find.byKey(const ValueKey('feature_notice')), findsOneWidget);
-    expect(find.text('차량비·운영비 구분 관리'), findsOneWidget);
+    expect(find.text('차량비/운영비 구분 관리'), findsOneWidget);
     expect(find.text('잔여 금액 확인'), findsOneWidget);
     expect(find.text('부가기능'), findsOneWidget);
+    expect(find.text('· 결제 영수증 보내기'), findsOneWidget);
+    expect(find.text('· 사진 용량 줄여 보내기'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('feature_notice_close')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('feature_notice')), findsNothing);

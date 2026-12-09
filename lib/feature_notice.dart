@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'layout.dart';
-import 'flavor.dart' show kAppName;
 import 'notice_dialog.dart';
 
 /// 처음 설치했을 때 한 번 뜨는 '앱 주요 기능' 안내 (2.3.1, 사용자 요청: 공고문처럼, X·뒤로가기로 닫힘)
@@ -25,55 +23,51 @@ class FeatureNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const grey = Color(0xFF5F6368);
+    // 사용자가 적은 문구 그대로, 설명 없이 큰 글자 (2.3.1)
     Widget head(String n, String t) => Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          padding: const EdgeInsets.only(top: 18),
+          child: Row(children: [
             Container(
-              width: 22,
-              height: 22,
+              width: 28,
+              height: 28,
               alignment: Alignment.center,
               decoration: const BoxDecoration(color: kInk, shape: BoxShape.circle),
-              child: Text(n, style: const TextStyle(color: kOnInk, fontSize: 12, fontWeight: FontWeight.bold)),
+              child: Text(n, style: const TextStyle(color: kOnInk, fontSize: 15, fontWeight: FontWeight.bold)),
             ),
-            const SizedBox(width: 10),
-            Expanded(child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+            const SizedBox(width: 12),
+            Expanded(child: Text(t, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
           ]),
         );
-    Widget line(String t, {bool dot = false}) => Padding(
-          padding: const EdgeInsets.only(left: 32, top: 4),
-          child: Text(keepWords(dot ? '· $t' : t), style: const TextStyle(fontSize: 14, color: grey, height: 1.4)),
+    Widget sub(String t) => Padding(
+          padding: const EdgeInsets.only(left: 40, top: 8),
+          child: Text('· $t', style: const TextStyle(fontSize: 18)),
         );
 
     return Dialog(
       key: const ValueKey('feature_notice'),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 12, 24),
+        padding: const EdgeInsets.fromLTRB(24, 12, 12, 28),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Expanded(
-              child: Text(kFeatureNoticeTitle, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              child: Text(kFeatureNoticeTitle, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             ),
             IconButton(
               key: const ValueKey('feature_notice_close'),
               tooltip: '닫기',
-              icon: const Icon(Icons.close),
+              icon: const Icon(Icons.close, size: 28),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ]),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(kAppName, style: const TextStyle(fontSize: 13, color: grey)),
-              head('1', '차량비·운영비 구분 관리'),
-              line('카드 승인 문자를 읽어 건별로 나눠 기록합니다.'),
+              head('1', '차량비/운영비 구분 관리'),
               head('2', '잔여 금액 확인'),
-              line('월별 수립 금액에서 쓴 만큼 빼고 남은 금액을 보여 줍니다.'),
               head('3', '부가기능'),
-              line('결제 영수증 보내기', dot: true),
-              line('사진 용량 줄여 보내기', dot: true),
-              line('메인 왼쪽 위 [부가기능] 버튼에서 엽니다.'),
+              sub('결제 영수증 보내기'),
+              sub('사진 용량 줄여 보내기'),
             ]),
           ),
         ]),
