@@ -140,4 +140,33 @@ class Native {
   /// 만든 PDF 를 메일 앱으로 (받는 사람·제목·첨부 채움). 열었으면 true
   static Future<bool> sendReceiptMail({required String path, required String to, required String subject}) async =>
       await _ch.invokeMethod<bool>('sendReceiptMail', {'path': path, 'to': to, 'subject': subject}) ?? false;
+
+  // ---- 부가기능 > 사진 줄여 보내기 (2.2.12) ----
+
+  /// 갤러리에서 사진 여러 장 고르기. content uri 목록, 취소면 빈 목록
+  static Future<List<String>> pickPhotos() async =>
+      (await _ch.invokeMethod<List<Object?>>('pickPhotos'))?.whereType<String>().toList() ?? const [];
+
+  /// 고른 사진을 긴 변 1280·품질 60 JPEG 로 (네이티브 [PhotoShrink]). 사진마다 map 하나, 실패는 'error'
+  static Future<List<Map<String, Object?>>> shrinkPhotos(List<String> uris) async =>
+      (await _ch.invokeMethod<List<Object?>>('shrinkPhotos', {'uris': uris}))
+          ?.map((e) => Map<String, Object?>.from(e as Map))
+          .toList() ??
+      const [];
+
+  /// '원본으로 보내기'로 바꾼 사진의 원본을 앱 캐시에 복사한 경로
+  static Future<String?> copyOriginalPhoto(String uri, String base) =>
+      _ch.invokeMethod<String>('copyOriginalPhoto', {'uri': uri, 'base': base});
+
+  /// 파일 여러 개를 메일 앱으로 (받는 사람·제목·본문·첨부). 열었으면 true
+  static Future<bool> sendFilesMail({
+    required List<String> paths,
+    required String to,
+    required String subject,
+    String? body,
+    String mime = 'image/*',
+  }) async =>
+      await _ch.invokeMethod<bool>(
+          'sendFilesMail', {'paths': paths, 'to': to, 'subject': subject, 'body': body, 'mime': mime}) ??
+      false;
 }

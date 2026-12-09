@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="receipts" path="receipts/" />
+    <!-- 사진 줄여 보내기 (2.2.12) -->
+    <cache-path name="photos" path="photos/" />
 </paths>

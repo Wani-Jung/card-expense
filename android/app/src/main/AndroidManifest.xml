@@ -77,7 +77,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-            <!-- 영수증 서명 보내기 (2.2.0): 만든 PDF 를 메일 앱에 첨부로 넘긴다 (캐시 폴더 receipts/ 만) -->
+            <!-- 영수증 서명 보내기 (2.2.0)·사진 줄여 보내기 (2.2.12): 만든 PDF·사진을 메일 앱에 첨부로 넘긴다 (캐시 폴더 receipts/·photos/ 만) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.receipts"

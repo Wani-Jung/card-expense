@@ -34,6 +34,9 @@ class MainActivity : FlutterActivity() {
     // 영수증 스캔 결과를 기다리는 Flutter 쪽 응답 (2.2.0)
     private var scanResult: MethodChannel.Result? = null
 
+    // 사진 고르기 결과를 기다리는 Flutter 쪽 응답 (2.2.12 사진 줄여 보내기)
+    private var pickResult: MethodChannel.Result? = null
+
     // 알림 권한 요청 결과를 기다리는 Flutter 쪽 응답
     private var notificationResult: MethodChannel.Result? = null
 
@@ -159,6 +162,43 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(ok)
                 }
+                // 부가기능 > 사진 줄여 보내기 (2.2.12): 고르기 → 줄이기 → 메일 앱
+                "pickPhotos" -> pickPhotos(result)
+                "shrinkPhotos" -> {
+                    val uris = call.argument<List<String>>("uris").orEmpty().map { Uri.parse(it) }
+                    thread {
+                        val out = try {
+                            PhotoShrink.cleanOld(this)
+                            PhotoShrink.shrinkAll(this, uris)
+                        } catch (e: Throwable) {
+                            runOnUiThread { result.error("SHRINK_FAILED", e.message, null) }
+                            return@thread
+                        }
+                        runOnUiThread { result.success(out) }
+                    }
+                }
+                "copyOriginalPhoto" -> {
+                    val uri = Uri.parse(call.argument<String>("uri") ?: "")
+                    val base = call.argument<String>("base") ?: System.currentTimeMillis().toString()
+                    thread {
+                        try {
+                            val path = PhotoShrink.copyOriginal(this, uri, base)
+                            runOnUiThread { result.success(path) }
+                        } catch (e: Throwable) {
+                            runOnUiThread { result.error("COPY_FAILED", e.message, null) }
+                        }
+                    }
+                }
+                "sendFilesMail" -> {
+                    val ok = sendMail(
+                        call.argument<List<String>>("paths").orEmpty(),
+                        call.argument<String>("to") ?: "",
+                        call.argument<String>("subject") ?: "",
+                        call.argument<String>("body"),
+                        call.argument<String>("mime") ?: "image/*",
+                    )
+                    result.success(ok)
+                }
                 "syncReminder" -> {
                     val times = call.argument<List<Number>>("times").orEmpty().map { it.toLong() }
                     val dates = call.argument<List<Number>>("dates")?.map { it.toLong() } ?: times
@@ -198,6 +238,24 @@ class MainActivity : FlutterActivity() {
         CardSms.onNew = null
         channel = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    /** 사진 여러 장 고르기: 갤러리 앱으로 (ACTION_GET_CONTENT + 여러 장). 권한 필요 없음 */
+    private fun pickPhotos(result: MethodChannel.Result) {
+        pickResult?.success(emptyList<String>())
+        pickResult = OnceResult(result)
+        val pick = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "image/*"
+            addCategory(Intent.CATEGORY_OPENABLE)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent.createChooser(pick, "사진 고르기"), REQUEST_PICK)
+        } catch (e: Throwable) {
+            pickResult?.error("PICK_FAILED", e.message, null)
+            pickResult = null
+        }
     }
 
     private fun scanReceipt(result: MethodChannel.Result) {
@@ -273,6 +331,21 @@ class MainActivity : FlutterActivity() {
     @Deprecated("FlutterActivity 는 Activity 라 Activity Result API 대신 이걸 쓴다")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_PICK) {
+            val r = pickResult ?: return
+            pickResult = null
+            val uris = ArrayList<String>()
+            if (resultCode == RESULT_OK && data != null) {
+                val clip = data.clipData
+                if (clip != null) {
+                    for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { uris.add(it.toString()) }
+                } else {
+                    data.data?.let { uris.add(it.toString()) }
+                }
+            }
+            r.success(uris)
+            return
+        }
         if (requestCode != REQUEST_SCAN) return
         val r = scanResult ?: return
         scanResult = null
@@ -293,20 +366,25 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun sendReceiptMail(path: String, to: String, subject: String): Boolean {
-        val file = File(path)
-        if (!file.exists()) return false
-        val uri = FileProvider.getUriForFile(this, "$packageName.receipts", file)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
+    private fun sendReceiptMail(path: String, to: String, subject: String): Boolean =
+        sendMail(listOf(path), to, subject, null, "application/pdf")
+
+    /** 파일 여러 개를 메일 앱으로 (영수증 PDF 1개 / 사진 여러 장). 우리 캐시 폴더(receipts/·photos/)의 파일만 */
+    private fun sendMail(paths: List<String>, to: String, subject: String, body: String?, mime: String): Boolean {
+        val files = paths.map { File(it) }.filter { it.exists() }
+        if (files.isEmpty()) return false
+        val uris = ArrayList(files.map { FileProvider.getUriForFile(this, "$packageName.receipts", it) })
+        val send = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
+            type = mime
             if (to.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
             putExtra(Intent.EXTRA_SUBJECT, subject)
-            putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = android.content.ClipData.newRawUri(file.name, uri)
+            if (body != null) putExtra(Intent.EXTRA_TEXT, body)
+            if (uris.size == 1) putExtra(Intent.EXTRA_STREAM, uris[0]) else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            val clip = android.content.ClipData.newRawUri(files[0].name, uris[0])
+            for (k in 1 until uris.size) clip.addItem(android.content.ClipData.Item(uris[k]))
+            clipData = clip
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        // 메일 앱만 (2.2.5): mailto 를 받는 앱을 찾아 그 앱으로 바로 ACTION_SEND. 예전 selector + 선택창은
-        // 폰에서 '작업을 수행할 수 있는 앱이 없습니다'가 떴다. 하나면 바로, 여럿이면 그 앱들만 고르게, 없으면 공유창
         val mailApps = try {
             @Suppress("DEPRECATION")
             packageManager.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")), 0)
@@ -365,6 +443,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val REQUEST_NOTIFICATIONS = 2
         const val REQUEST_SCAN = 3
+        const val REQUEST_PICK = 4
     }
 
     private fun openAppSettings() {

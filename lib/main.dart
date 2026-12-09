@@ -19,6 +19,7 @@ import 'disclosure.dart';
 import 'import_screen.dart';
 import 'ingest.dart';
 import 'addon_sheet.dart';
+import 'photo_send.dart';
 import 'lab_screen.dart';
 import 'layout.dart';
 import 'menu_screen.dart';
@@ -1219,8 +1220,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   /// 메인 왼쪽 위 '부가기능' 판 (2.2.12). 메뉴의 같은 항목도 그대로 둔다
   Future<void> _openAddons() => showAddonSheet(context, [
         AddonItem(Icons.forward_to_inbox_outlined, kReceiptTitle, _openReceipt),
+        AddonItem(Icons.photo_size_select_large_outlined, kPhotoSendTitle, _openPhotoSend),
         AddonItem(Icons.lightbulb_outline, kWorkQuizTitle, _openWorkQuiz),
       ]);
+
+  /// 부가기능 > 사진 줄여 보내기 (2.2.12)
+  Future<void> _openPhotoSend() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => PhotoSendScreen(store: PhotoStore(widget.store.prefs)),
+      ));
+  }
 
   /// 부가기능 > 업무 Quiz: 실험실을 거치지 않고 바로 퀴즈 목록
   Future<void> _openWorkQuiz() async {
