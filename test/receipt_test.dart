@@ -169,6 +169,14 @@ void main() {
       await t.pump(const Duration(seconds: 2));
       await settle(t);
       expect(find.byKey(const ValueKey('receipt_send')), findsNothing);
+      // 2.3.4: 받는 메일은 맨 위 칸(기본값 = 마지막에 보낸 주소), 빈 미리보기를 눌러도 찍기 안 열림
+      expect(mailField(t).controller!.text, 'me@work.kr');
+      expect(t.getTopLeft(find.byKey(const ValueKey('mail_field'))).dy,
+          lessThan(t.getTopLeft(find.byKey(const ValueKey('receipt_preview'))).dy));
+      expect(find.text(kReceiptEmptyText), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('receipt_preview')));
+      await settle(t);
+      expect(find.text(kReceiptEmptyText), findsOneWidget);
 
       await t.tap(find.byKey(const ValueKey('receipt_scan')));
       await settle(t);
@@ -244,3 +252,5 @@ void main() {
     });
   });
 }
+
+TextField mailField(WidgetTester t) => t.widget<TextField>(find.byKey(const ValueKey('mail_field')));

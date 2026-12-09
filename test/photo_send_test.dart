@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:card_expense/layout.dart';
+import 'package:card_expense/mail_field.dart';
 import 'package:card_expense/photo_send.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +76,10 @@ void main() {
       List<String> initialUris = const [],
     }) async {
       SharedPreferences.setMockInitialValues(prefs);
+      // 폰 크기 (2.3.4 메일 칸이 위에 생겨 기본 800×600 에선 보내기 버튼이 화면 밖)
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
       final p = await SharedPreferences.getInstance();
       final sent = <Map<String, Object?>>[];
       final copied = <String>[];
@@ -117,7 +122,7 @@ void main() {
 
     testWidgets('고르면 썸네일·요약·뱃지, 실패 장수 표시', (tester) async {
       await pump(tester);
-      expect(find.text('고른 사진이 여기에 보입니다'), findsOneWidget);
+      expect(find.text(kPhotoEmptyText), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('photo_pick')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('photo_thumb_0')), findsOneWidget);
@@ -234,17 +239,48 @@ void main() {
       expect(r.sent.single['mime'], 'image/*');
     });
 
-    testWidgets('받는 메일이 없으면 보낼 때 묻는다', (tester) async {
+    testWidgets('받는 메일은 맨 위 칸: 비었으면 안내만, 넣고 보내면 다음엔 기본값·최근 목록', (tester) async {
       final r = await pump(tester);
+      // 빈 칸을 눌러도 고르기는 안 열림 (2.3.4)
+      await tester.tap(find.text(kPhotoEmptyText));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('photo_thumb_0')), findsNothing);
+      // 메일 칸이 고르기 버튼보다 위
+      expect(tester.getTopLeft(find.byKey(const ValueKey('mail_field'))).dy,
+          lessThan(tester.getTopLeft(find.byKey(const ValueKey('photo_pick'))).dy));
       await tester.tap(find.byKey(const ValueKey('photo_pick')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_send')));
       await tester.tap(find.byKey(const ValueKey('photo_send')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey('photo_mail_field')), 'a@b.kr');
-      await tester.tap(find.text('저장'));
+      expect(r.sent, isEmpty);
+      expect(find.text('맨 위에 받는 메일 주소를 넣어 주십시오'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('mail_field')), 'a@b.kr');
+      await tester.ensureVisible(find.byKey(const ValueKey('photo_send')));
+      await tester.tap(find.byKey(const ValueKey('photo_send')));
       await tester.pumpAndSettle();
-      // 영수증 보내기와 같이 저장 뒤 바로 보냄
       expect(r.sent.single['to'], 'a@b.kr');
+      final prefs = await SharedPreferences.getInstance();
+      expect(PhotoStore(prefs).mail, 'a@b.kr');
+      expect(recentMails(prefs), ['a@b.kr']);
+    });
+
+    testWidgets('최근 보낸 주소 ▾ 로 고르고, X 로 목록에서 지우기', (tester) async {
+      await pump(tester, prefs: {
+        'photo_mail_v1': 'b@b.kr',
+        kRecentMailKey: ['b@b.kr', 'a@a.kr'],
+      });
+      expect(find.text('b@b.kr'), findsOneWidget); // 기본값 = 마지막에 보낸 주소
+      await tester.tap(find.byKey(const ValueKey('mail_recent')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('a@a.kr'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('mail_field'))).controller!.text, 'a@a.kr');
+      await tester.tap(find.byKey(const ValueKey('mail_recent')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('mail_forget_b@b.kr')));
+      await tester.pumpAndSettle();
+      expect(recentMails(await SharedPreferences.getInstance()), ['a@a.kr']);
     });
   });
 }

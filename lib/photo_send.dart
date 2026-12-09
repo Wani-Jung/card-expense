@@ -7,7 +7,7 @@ import 'dart:io';
 import 'layout.dart';
 import 'native.dart';
 import 'notice_dialog.dart';
-import 'receipt.dart' show looksLikeMail;
+import 'mail_field.dart';
 import 'snack.dart';
 
 /// 부가기능 > 사진 줄여 보내기 (2.2.12)
@@ -16,6 +16,9 @@ import 'snack.dart';
 /// 메일은 그 앱처럼 직접 보내지 않고(구글 로그인·Gmail API 없음) 영수증 보내기와 같이 메일 앱에 첨부로 넘긴다.
 /// 2.3.2: 사용자 지정 이름 (예전 '사진 줄여 보내기')
 const kPhotoSendTitle = '현장사진 압축 (대용량메일 방지)';
+
+/// 빈 칸 안내 (영수증 보내기와 같은 말투·모양, 2.3.4)
+const kPhotoEmptyText = '고른 사진이 여기에 보입니다';
 
 /// 메일 한 통 용량 상한 (그 앱과 같은 18MB). 넘으면 여러 통으로 나눈다
 const kMaxMailBytes = 18 * 1024 * 1024;
@@ -43,8 +46,11 @@ class PhotoStore {
   final SharedPreferences prefs;
   const PhotoStore(this.prefs);
 
-  /// 받는 메일. 처음엔 영수증 보내기에 넣은 주소를 쓴다
-  String get mail => prefs.getString('photo_mail_v1') ?? prefs.getString('receipt_mail_v1') ?? '';
+  /// 받는 메일 기본값 = 사진으로 마지막에 보낸 주소, 없으면 최근 보낸 주소(영수증 포함) (2.3.4)
+  String get mail {
+    final r = recentMails(prefs);
+    return prefs.getString('photo_mail_v1') ?? (r.isEmpty ? '' : r.first);
+  }
   Future<void> setMail(String v) => prefs.setString('photo_mail_v1', v.trim());
 
   /// 압축파일(ZIP)로 묶어 보내기 (2.3.1, 예전 앱의 ZIP 스위치). 기본 꺼짐
@@ -176,6 +182,13 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
   int _working = 0; // 줄이는 중인 장 수
   bool _sending = false;
   int _sentMails = 0; // 나눠 보내는 중 이미 메일 앱으로 넘긴 통 수
+  late final _mailCtl = TextEditingController(text: widget.store.mail);
+
+  @override
+  void dispose() {
+    _mailCtl.dispose();
+    super.dispose();
+  }
 
   void _toast(String m) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -223,42 +236,12 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
     }
   }
 
-  Future<String?> _askMail() async {
-    final ctl = TextEditingController(text: widget.store.mail);
-    final v = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('받는 메일 주소'),
-        content: TextField(
-          key: const ValueKey('photo_mail_field'),
-          controller: ctl,
-          autofocus: true,
-          keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(hintText: 'name@company.com'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(ctl.text.trim()), child: const Text('저장')),
-        ],
-      ),
-    );
-    if (v == null) return null;
-    if (!looksLikeMail(v)) {
-      if (mounted) _toast('메일 주소 모양이 아닙니다');
-      return null;
-    }
-    await widget.store.setMail(v);
-    if (mounted) setState(() {});
-    return v;
-  }
-
   Future<void> _send() async {
     if (_items.isEmpty || _working > 0 || _sending) return;
-    var to = widget.store.mail;
+    final to = _mailCtl.text.trim();
     if (!looksLikeMail(to)) {
-      final v = await _askMail();
-      if (v == null) return;
-      to = v;
+      _toast(to.isEmpty ? '맨 위에 받는 메일 주소를 넣어 주십시오' : '받는 메일 주소를 확인해 주십시오');
+      return;
     }
     setState(() => _sending = true);
     try {
@@ -294,6 +277,10 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
         body: photoMailBody(batch, names, zipName: zipName),
         mime: zipName != null ? 'application/zip' : 'image/*',
       );
+      if (ok) {
+        await widget.store.setMail(to);
+        await rememberSentMail(widget.store.prefs, to);
+      }
       if (!mounted) return;
       if (!ok) {
         _toast('메일 앱을 열 수 없습니다');
@@ -343,6 +330,9 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context)),
         children: [
+          // 받는 메일 (2.3.4, 예전 앱처럼 맨 위. 기본값 = 마지막에 보낸 주소, ▾ 로 최근 주소)
+          MailRecipientField(prefs: widget.store.prefs, controller: _mailCtl, enabled: !busy),
+          const SizedBox(height: 16),
           // 사진 고르기 (그 앱의 '갤러리에서 사진 고르기')
           SizedBox(
             height: 52,
@@ -355,21 +345,12 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
           ),
           const SizedBox(height: 16),
           if (_items.isEmpty && _working == 0)
-            Card(
+            // 빈 칸은 안내만 (2.3.4: 눌러서 고르기 없앰, 고르기는 위 버튼으로만)
+            const Card(
               margin: EdgeInsets.zero,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: busy ? null : _pick,
-                child: const SizedBox(
-                  height: 140,
-                  child: Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.photo_library_outlined, size: 36, color: Color(0xFFB0B5BB)),
-                      SizedBox(height: 8),
-                      Text('고른 사진이 여기에 보입니다', style: TextStyle(color: grey)),
-                    ]),
-                  ),
-                ),
+              child: SizedBox(
+                height: 140,
+                child: EmptyPickBox(icon: Icons.photo_library_outlined, text: kPhotoEmptyText),
               ),
             ),
           if (_items.isNotEmpty)
@@ -404,14 +385,14 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('총 ${_items.length}장', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  Row(children: [
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(fmtBytes(orig), style: const TextStyle(fontSize: 15, color: grey)),
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 8),
                       child: Icon(Icons.arrow_forward, size: 18, color: grey),
                     ),
                     Text(fmtBytes(send), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kInk)),
-                  ]),
+                  ])),
                   if (fallbacks > 0) _note('$fallbacks장은 줄이지 못해 원본 크기로 담았습니다'),
                   if (_failed > 0) _note('$_failed장은 불러오지 못했습니다'),
                   if (mails.length > 1 || _sentMails > 0)
@@ -457,17 +438,6 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: Text(
-                widget.store.mail.isEmpty ? '받는 메일: 보낼 때 묻습니다' : '받는 메일: ${widget.store.mail}',
-                style: const TextStyle(fontSize: 13, color: grey),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            TextButton(onPressed: busy ? null : _askMail, child: const Text('바꾸기')),
-          ]),
           const SizedBox(height: 16),
           Text(
             keepWords('긴 변 1280px로 줄이고 위치·촬영기기 정보를 지웁니다.'),

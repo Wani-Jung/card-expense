@@ -9,9 +9,12 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'layout.dart';
+import 'mail_field.dart';
 import 'native.dart';
 import 'notice_dialog.dart';
 import 'snack.dart';
+
+export 'mail_field.dart' show looksLikeMail;
 
 // ---------------- 메뉴 > 결제 영수증 보내기 (2.2.0 실험실, 2.2.10 결제내역·등록 업체 사이 메뉴 항목) ----------------
 // 예전엔 영수증에 서명을 손으로 쓰고 사무실 복합기로 스캔해 업무 PC 로 받았다. 그걸 폰 안에서 끝낸다:
@@ -127,10 +130,17 @@ String receiptStamp(DateTime d, {String sep = '.'}) =>
 String receiptMailSubject(DateTime d) => '영수증 ${receiptStamp(d)}';
 
 /// 저장 값: 받는 메일·서명 위치. 서명 이미지는 앱 전용 폴더의 파일([kSignFile])
+/// 빈 칸 안내 (사진 압축과 같은 말투·모양, 2.3.4)
+const kReceiptEmptyText = '고른 영수증이 여기에 보입니다';
+
 class ReceiptStore {
   final SharedPreferences prefs;
   const ReceiptStore(this.prefs);
-  String get mail => prefs.getString('receipt_mail_v1') ?? '';
+  /// 받는 메일 기본값 = 영수증으로 마지막에 보낸 주소, 없으면 최근 보낸 주소(사진 포함) (2.3.4)
+  String get mail {
+    final r = recentMails(prefs);
+    return prefs.getString('receipt_mail_v1') ?? (r.isEmpty ? '' : r.first);
+  }
   Future<void> setMail(String v) => prefs.setString('receipt_mail_v1', v.trim());
 
   /// 끌어서 옮긴 서명 자리 (2.2.5, 없으면 기본 자리). 예전 위/아래 값(receipt_sign_top_v1)은 읽지 않는다
@@ -163,7 +173,6 @@ const kReceiptTitle = '결제 영수증 보내기';
 const kSignFile = 'signature.png';
 
 /// 메일 주소 모양인지 (대충)
-bool looksLikeMail(String s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s.trim());
 
 // ---------------- 서명 등록 ----------------
 
@@ -466,6 +475,13 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   late double _signScale = widget.store.signScale;
   bool _loading = true;
   bool _busy = false;
+  late final _mailCtl = TextEditingController(text: widget.store.mail);
+
+  @override
+  void dispose() {
+    _mailCtl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -529,48 +545,13 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     });
   }
 
-  Future<String?> _askMail() async {
-    final ctl = TextEditingController(text: widget.store.mail);
-    final v = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('받는 메일 주소'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(keepWords('영수증을 보낼 회사 메일 주소를 넣어 주십시오. 다음부터는 자동으로 채웁니다.'),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF5F6368))),
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey('receipt_mail_field'),
-            controller: ctl,
-            autofocus: true,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: 'name@company.com'),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(ctl.text.trim()), child: const Text('저장')),
-        ],
-      ),
-    );
-    if (v == null) return null;
-    if (!looksLikeMail(v)) {
-      if (mounted) _toast('메일 주소 모양이 아닙니다');
-      return null;
-    }
-    await widget.store.setMail(v);
-    if (mounted) setState(() {});
-    return v;
-  }
-
   Future<void> _send() async {
     final receipt = _receipt, sign = _sign;
     if (receipt == null || sign == null) return;
-    var to = widget.store.mail;
+    final to = _mailCtl.text.trim();
     if (!looksLikeMail(to)) {
-      final v = await _askMail();
-      if (v == null) return;
-      to = v;
+      _toast(to.isEmpty ? '맨 위에 받는 메일 주소를 넣어 주십시오' : '받는 메일 주소를 확인해 주십시오');
+      return;
     }
     setState(() => _busy = true);
     try {
@@ -590,6 +571,10 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       final file = File('${dir.path}/영수증_${receiptStamp(now, sep: '')}_${now.millisecondsSinceEpoch % 100000}.pdf');
       await file.writeAsBytes(pdf, flush: true);
       final ok = await widget.sendMail(path: file.path, to: to, subject: receiptMailSubject(now));
+      if (ok) {
+        await widget.store.setMail(to);
+        await rememberSentMail(widget.store.prefs, to);
+      }
       if (!mounted) return;
       if (!ok) {
         _toast('메일 앱을 열 수 없습니다');
@@ -650,7 +635,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   /// 순서 (2.2.1): ① 영수증 찍기(서명 없어도 먼저) → ② 서명 없으면 등록 / 있으면 미리보기를 눌러 위·아래 → ③ 메일
   Widget _main() {
-    final mail = widget.store.mail;
     final hasReceipt = _receipt != null;
     final hasSign = _sign != null;
     final gold = FilledButton.styleFrom(backgroundColor: kInk, foregroundColor: kOnInk, minimumSize: const Size.fromHeight(48));
@@ -660,9 +644,12 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context)),
       children: [
-        // 미리보기는 화면 높이 45% 까지 — 버튼이 한 화면에 보이게
+        // 받는 메일 (2.3.4, 사진 압축과 같이 맨 위. 기본값 = 마지막에 보낸 주소, ▾ 로 최근 주소)
+        MailRecipientField(prefs: widget.store.prefs, controller: _mailCtl, enabled: !_busy),
+        const SizedBox(height: 12),
+        // 미리보기는 화면 높이 40% 까지 — 버튼이 한 화면에 보이게 (2.3.4 메일 칸이 위에 생겨 45 → 40)
         Center(
-          child: SizedBox(height: MediaQuery.sizeOf(context).height * 0.45, child: _preview()),
+          child: SizedBox(height: MediaQuery.sizeOf(context).height * 0.40, child: _preview()),
         ),
         const SizedBox(height: 8),
         if (hasReceipt)
@@ -738,21 +725,14 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           ),
         ],
         const SizedBox(height: 16),
-        Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          TextButton(
-            key: const ValueKey('receipt_mail'),
-            onPressed: _askMail,
-            child: Text(mail.isEmpty ? '받는 메일 넣기' : '받는 메일: $mail', style: const TextStyle(fontSize: 13)),
-          ),
-          if (hasSign) ...[
-            const Text('·', style: TextStyle(color: Color(0xFF9AA0A6))),
-            TextButton(
+        if (hasSign)
+          Center(
+            child: TextButton(
               key: const ValueKey('receipt_resign'),
               onPressed: _registerSign,
               child: const Text('서명 다시 등록', style: TextStyle(fontSize: 13)),
             ),
-          ],
-        ]),
+          ),
       ],
     );
   }
@@ -770,20 +750,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           child: LayoutBuilder(builder: (_, c) {
             final receipt = _receipt;
             if (receipt == null) {
-              return InkWell(
-                onTap: _busy ? null : _scan,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.receipt_long_outlined, size: 40, color: Color(0xFFBDC1C6)),
-                      const SizedBox(height: 8),
-                      Text(keepWords('영수증을 찍거나 사진을 고르면\n여기에 A4 로 보입니다'),
-                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF9AA0A6))),
-                    ]),
-                  ),
-                ),
-              );
+              // 빈 칸은 안내만 (2.3.4: 눌러서 찍기 없앰, 찍기는 아래 버튼으로만. 문구·모양은 사진 압축과 통일)
+              return const EmptyPickBox(icon: Icons.receipt_long_outlined, text: kReceiptEmptyText);
             }
             final k = c.maxWidth / kA4Width;
             final sign = _sign;
