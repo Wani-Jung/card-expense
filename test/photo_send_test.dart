@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 2.2.12 부가기능 > 사진 줄여 보내기 (예전 PHOTO to KRC 이관)
+/// 2.2.12 부가기능 > 사진 줄여 보내기 (예전 예전 사진 앱 이관)
 void main() {
   group('용량·문구', () {
     test('용량 글자: B / KB 소수1 / MB 소수2', () {
