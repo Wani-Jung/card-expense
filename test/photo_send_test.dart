@@ -120,6 +120,21 @@ void main() {
       return (sent: sent, copied: copied);
     }
 
+    testWidgets('제목은 좁은 폰·큰 글씨에서도 잘리지 않고 한 줄 (2.3.6)', (tester) async {
+      await pump(tester);
+      // 좁은 폰(320dp) + 글자 크기 1.3배
+      tester.view.physicalSize = const Size(960, 2000);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final title = find.text(kPhotoSendTitle);
+      expect(title, findsOneWidget);
+      // 제목이 앱바 안(뒤로 버튼 오른쪽~화면 끝)에 다 들어감
+      expect(tester.getTopRight(title).dx, lessThanOrEqualTo(320));
+      expect(find.ancestor(of: title, matching: find.byType(FittedBox)), findsOneWidget);
+    });
+
     testWidgets('고르면 썸네일·요약·뱃지, 실패 장수 표시', (tester) async {
       await pump(tester);
       expect(find.text(kPhotoEmptyText), findsOneWidget);

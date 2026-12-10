@@ -326,7 +326,23 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
     const grey = Color(0xFF5F6368);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(kPhotoSendTitle)),
+      appBar: AppBar(
+        // 2.3.6: 제목이 길어 '(대용량메일 방…'에서 잘리던 것 — 괄호 설명은 작게, 그래도 좁으면 전체를 줄여 한 줄에
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: kPhotoSendTitle.split(' (').first),
+              TextSpan(
+                text: ' (${kPhotoSendTitle.split(' (').last}',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: Color(0xFF6B7280)),
+              ),
+            ]),
+            maxLines: 1,
+          ),
+        ),
+      ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 12, 16, listBottomPad(context)),
         children: [
