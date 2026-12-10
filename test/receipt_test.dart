@@ -155,8 +155,8 @@ void main() {
           cacheDir: () async => tmp.path,
           scan: () async => shot.path,
           now: () => DateTime(2026, 12, 3, 9),
-          sendMail: ({required path, required to, required subject}) async {
-            sentPath = path;
+          sendMail: ({required paths, required to, required subject, body}) async {
+            sentPath = paths.single;
             sentTo = to;
             sentSubject = subject;
             return true;
@@ -204,10 +204,14 @@ void main() {
       expect(store.signScale, closeTo(1.1, 0.001));
 
       await t.tap(find.byKey(const ValueKey('receipt_send')));
+      await t.pumpAndSettle();
+      // 2.3.8: 다음 영수증이 있는지 묻는다 → 바로 보내기
+      expect(find.text('다음 영수증도 있나요?'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('receipt_send_now')));
       await settle(t);
       await settle(t);
       expect(sentTo, 'me@work.kr');
-      expect(sentSubject, '영수증 2026.12.03');
+      expect(sentSubject, '[공감카드 관리] 영수증 2026.12.03');
       expect(sentPath, endsWith('.pdf'));
       final pdf = File(sentPath!).readAsBytesSync();
       expect(String.fromCharCodes(pdf.take(5)), '%PDF-');

@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'expense.dart';
+import 'flavor.dart';
 import 'layout.dart';
 import 'mail_field.dart';
 import 'native.dart';
@@ -147,19 +148,75 @@ String receiptNamePart(String s, {int max = 20}) {
   return t;
 }
 
-/// PDF 파일 이름: 결제를 골랐으면 '영수증_20261210_45000원_OO주유소.pdf', 아니면 예전처럼 오늘 날짜
+/// 메일 제목 앞머리 (2.3.8, 우리 앱에서 보낸 메일인 걸 알아보게)
+const kReceiptMailTag = '[공감카드 관리]';
+
+/// 파일 이름 앞부분 (2.3.8): 분류한 결제면 '영수증(차량비)'·'영수증(운영비)', 아니면 '영수증'
+String receiptPrefix(Expense? paid) => switch (paid?.category) {
+      kCar => '영수증(차량비)',
+      kOps => '영수증(운영비)',
+      _ => '영수증',
+    };
+
+/// PDF 파일 이름: 결제를 골랐으면 '영수증(차량비)_20261210_45000원_OO주유소.pdf', 아니면 오늘 날짜
 String receiptFileName(DateTime now, {Expense? paid}) {
   if (paid == null) return '영수증_${receiptStamp(now, sep: '')}_${now.millisecondsSinceEpoch % 100000}.pdf';
   final shop = receiptNamePart(paid.merchant);
-  return '영수증_${receiptStamp(paid.dateTime, sep: '')}_${paid.amount}원${shop.isEmpty ? '' : '_$shop'}.pdf';
+  return '${receiptPrefix(paid)}_${receiptStamp(paid.dateTime, sep: '')}_${paid.amount}원${shop.isEmpty ? '' : '_$shop'}.pdf';
 }
 
-/// 메일 제목: 결제를 골랐으면 '영수증 2026.12.10 OO주유소 45,000원'
-String receiptSubjectFor(DateTime now, {Expense? paid}) {
-  if (paid == null) return receiptMailSubject(now);
-  final shop = paid.merchant.trim();
-  return '영수증 ${receiptStamp(paid.dateTime)}${shop.isEmpty ? '' : ' $shop'} ${won(paid.amount)}';
+/// 같은 메일에 같은 이름이 있으면 '_2', '_3' 을 붙임
+String uniqueReceiptName(String name, Iterable<String> taken) {
+  final set = taken.toSet();
+  if (!set.contains(name)) return name;
+  final dot = name.lastIndexOf('.');
+  final base = dot < 0 ? name : name.substring(0, dot), ext = dot < 0 ? '' : name.substring(dot);
+  for (var i = 2;; i++) {
+    final n = '${base}_$i$ext';
+    if (!set.contains(n)) return n;
+  }
 }
+
+String _md(DateTime d) => '${two(d.month)}.${two(d.day)}';
+
+/// 메일 제목 (2.3.8). [paids] = 보내는 영수증마다 고른 결제(안 골랐으면 null)
+/// 1건: '[공감카드 관리] 영수증(차량비) 2026.12.09 OO주유소 45,000원' / 안 골랐으면 '[공감카드 관리] 영수증 2026.12.10'
+/// 여러 건: 다 골랐으면 '[공감카드 관리] 영수증 3건 · 합계 69,000원 (12.01~12.09)', 아니면 '[공감카드 관리] 영수증 3건 (2026.12.10)'
+String receiptSubjectFor(DateTime now, List<Expense?> paids) {
+  if (paids.length <= 1) {
+    final p = paids.isEmpty ? null : paids.first;
+    if (p == null) return '$kReceiptMailTag 영수증 ${receiptStamp(now)}';
+    final shop = p.merchant.trim();
+    return '$kReceiptMailTag ${receiptPrefix(p)} ${receiptStamp(p.dateTime)}${shop.isEmpty ? '' : ' $shop'} ${won(p.amount)}';
+  }
+  final n = paids.length;
+  if (paids.any((p) => p == null)) return '$kReceiptMailTag 영수증 $n건 (${receiptStamp(now)})';
+  final ps = paids.cast<Expense>().toList()..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+  final total = ps.fold<int>(0, (s, e) => s + e.amount);
+  final from = _md(ps.first.dateTime), to = _md(ps.last.dateTime);
+  return '$kReceiptMailTag 영수증 $n건 · 합계 ${won(total)} (${from == to ? from : '$from~$to'})';
+}
+
+/// 메일 본문: 영수증 목록 한 줄씩
+String receiptMailBody(List<Expense?> paids) {
+  final b = StringBuffer('영수증 ${paids.length}건\n');
+  for (var i = 0; i < paids.length; i++) {
+    final p = paids[i];
+    b.write('\n${i + 1}. ');
+    if (p == null) {
+      b.write('영수증');
+    } else {
+      final cat = switch (p.category) { kCar => '차량비 · ', kOps => '운영비 · ', _ => '' };
+      b.write('$cat${_md(p.dateTime)} ${p.merchant.trim()} ${won(p.amount)}');
+    }
+  }
+  b.write('\n\n$kAppName 앱으로 보냄');
+  return b.toString();
+}
+
+/// 메일 앱으로 PDF 여러 개 (기본)
+Future<bool> sendReceiptFiles({required List<String> paths, required String to, required String subject, String? body}) =>
+    Native.sendFilesMail(paths: paths, to: to, subject: subject, body: body, mime: 'application/pdf');
 
 /// 저장 값: 받는 메일·서명 위치. 서명 이미지는 앱 전용 폴더의 파일([kSignFile])
 /// 빈 칸 안내 (사진 압축과 같은 말투·모양, 2.3.4)
@@ -480,7 +537,7 @@ class ReceiptScreen extends StatefulWidget {
   final Future<String?> Function() scan;
   final Future<String?> Function() filesDir;
   final Future<String?> Function() cacheDir;
-  final Future<bool> Function({required String path, required String to, required String subject}) sendMail;
+  final Future<bool> Function({required List<String> paths, required String to, required String subject, String? body}) sendMail;
   final DateTime Function() now;
 
   /// 결제내역 (2.3.8, 고르면 PDF 이름·메일 제목에 날짜·금액·가맹점)
@@ -493,7 +550,7 @@ class ReceiptScreen extends StatefulWidget {
     this.scan = Native.scanReceipt,
     this.filesDir = Native.filesDir,
     this.cacheDir = Native.cacheDir,
-    this.sendMail = Native.sendReceiptMail,
+    this.sendMail = sendReceiptFiles,
     this.now = DateTime.now,
   });
 
@@ -512,6 +569,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   bool _loading = true;
   bool _busy = false;
   Expense? _paid;
+
+  /// 이미 마친 영수증 (2.3.8, 한 메일에 모아 보냄)
+  final List<({String path, Expense? paid})> _done = [];
   late final _mailCtl = TextEditingController(text: widget.store.mail);
 
   @override
@@ -583,14 +643,52 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     });
   }
 
-  Future<void> _send() async {
-    final receipt = _receipt, sign = _sign;
-    if (receipt == null || sign == null) return;
+  bool _checkMail() {
     final to = _mailCtl.text.trim();
-    if (!looksLikeMail(to)) {
-      _toast(to.isEmpty ? '맨 위에 받는 메일 주소를 넣어 주십시오' : '받는 메일 주소를 확인해 주십시오');
-      return;
+    if (looksLikeMail(to)) return true;
+    _toast(to.isEmpty ? '맨 위에 받는 메일 주소를 넣어 주십시오' : '받는 메일 주소를 확인해 주십시오');
+    return false;
+  }
+
+  /// [메일로 보내기]: 다음 영수증이 있는지 묻고, 있으면 이어서 찍고 없으면 모아서 보냄 (2.3.8)
+  Future<void> _send() async {
+    if (_receipt == null || _sign == null || _busy) return;
+    if (!_checkMail()) return;
+    final more = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('다음 영수증도 있나요?'),
+        content: Text(keepWords('있으면 이어서 찍고, 한 메일에 모아서 보냅니다.')),
+        actions: [
+          TextButton(
+            key: const ValueKey('receipt_more'),
+            onPressed: () => Navigator.of(c).pop(true),
+            child: const Text('이어서 찍기'),
+          ),
+          FilledButton(
+            key: const ValueKey('receipt_send_now'),
+            style: FilledButton.styleFrom(backgroundColor: kInk, foregroundColor: kOnInk),
+            onPressed: () => Navigator.of(c).pop(false),
+            child: const Text('바로 보내기'),
+          ),
+        ],
+      ),
+    );
+    if (more == null || !mounted) return;
+    if (!await _finishCurrent()) return;
+    if (!mounted) return;
+    if (more) {
+      _toast('${_done.length}번째 영수증을 담았습니다');
+      await _scan();
+    } else {
+      await _sendAll();
     }
+  }
+
+  /// 지금 영수증을 PDF 로 만들어 모은 목록에 담고, 화면은 다음 영수증 받을 준비
+  Future<bool> _finishCurrent() async {
+    final receipt = _receipt, sign = _sign;
+    if (receipt == null || sign == null) return false;
     setState(() => _busy = true);
     try {
       final pdf = await buildReceiptPdf(
@@ -605,10 +703,40 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       if (cache == null) throw StateError('no cache');
       final dir = Directory('$cache/receipts');
       await dir.create(recursive: true);
-      final now = widget.now();
-      final file = File('${dir.path}/${receiptFileName(now, paid: _paid)}');
+      final name = uniqueReceiptName(
+          receiptFileName(widget.now(), paid: _paid), _done.map((d) => d.path.split('/').last));
+      final file = File('${dir.path}/$name');
       await file.writeAsBytes(pdf, flush: true);
-      final ok = await widget.sendMail(path: file.path, to: to, subject: receiptSubjectFor(now, paid: _paid));
+      if (!mounted) return false;
+      setState(() {
+        _done.add((path: file.path, paid: _paid));
+        _receipt = null;
+        _receiptSize = null;
+        _paid = null;
+      });
+      return true;
+    } catch (_) {
+      if (mounted) _toast('PDF 를 만들지 못했습니다');
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// 모은 영수증을 한 메일로
+  Future<void> _sendAll() async {
+    if (_done.isEmpty || _busy) return;
+    if (!_checkMail()) return;
+    final to = _mailCtl.text.trim();
+    setState(() => _busy = true);
+    try {
+      final paids = [for (final d in _done) d.paid];
+      final ok = await widget.sendMail(
+        paths: [for (final d in _done) d.path],
+        to: to,
+        subject: receiptSubjectFor(widget.now(), paids),
+        body: receiptMailBody(paids),
+      );
       if (ok) {
         await widget.store.setMail(to);
         await rememberSentMail(widget.store.prefs, to);
@@ -618,15 +746,60 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         _toast('메일 앱을 열 수 없습니다');
       } else {
         // 메일 앱으로 넘긴 뒤엔 이 화면을 닫아 메뉴로 (2.2.7, 메일 앱에서 돌아오면 메뉴)
+        _done.clear();
         _toast('메일 앱으로 넘겼습니다');
-        Navigator.of(context).maybePop();
+        Navigator.of(context).pop(); // maybePop 은 아직 다시 안 그린 PopScope(canPop: false)에 막힘
       }
-    } catch (_) {
-      if (mounted) _toast('PDF 를 만들지 못했습니다');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// 모은 영수증이 있는데 나가려 하면 확인 (보내지 않은 영수증이 사라지니까)
+  Future<void> _confirmLeave() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('모은 영수증 ${_done.length}건을 보내지 않고 나갈까요?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('취소')),
+          TextButton(
+            key: const ValueKey('receipt_leave'),
+            onPressed: () => Navigator.of(c).pop(true),
+            child: const Text('나가기'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      setState(_done.clear);
+      Navigator.of(context).pop();
+    }
+  }
+
+  /// 앞서 마친 영수증 목록
+  Widget _doneCard() => Container(
+        key: const ValueKey('receipt_done'),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFD5D9DE)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('담은 영수증 ${_done.length}건 · 한 메일로 보냅니다',
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          for (final d in _done)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(d.path.split('/').last,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF5F6B7A))),
+            ),
+        ]),
+      );
 
   /// 서명을 끄는 중 (미리보기 화면 픽셀 → A4 포인트로 바꿔서 옮김)
   /// (화면을 다시 그리기 전에 움직임이 여러 번 와도 빠짐없게, 늘 지금 상태에서 계산)
@@ -665,9 +838,15 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(kReceiptTitle)),
-      body: _loading ? const Center(child: CircularProgressIndicator()) : _main(),
+    return PopScope(
+      canPop: _done.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text(kReceiptTitle)),
+        body: _loading ? const Center(child: CircularProgressIndicator()) : _main(),
+      ),
     );
   }
 
@@ -729,8 +908,28 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           const SizedBox(height: 4),
           _paidRow(),
         ],
+        if (_done.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _doneCard(),
+        ],
         const SizedBox(height: 12),
-        if (!hasReceipt)
+        if (!hasReceipt && _done.isNotEmpty) ...[
+          FilledButton.icon(
+            key: const ValueKey('receipt_send_all'),
+            style: gold,
+            onPressed: _busy ? null : _sendAll,
+            icon: const Icon(Icons.mail_outline),
+            label: Text('담은 영수증 ${_done.length}건 보내기'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('receipt_scan'),
+            style: outline,
+            onPressed: _busy ? null : _scan,
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: const Text('영수증 더 찍기'),
+          ),
+        ] else if (!hasReceipt)
           FilledButton.icon(
             key: const ValueKey('receipt_scan'),
             style: gold,
