@@ -8,6 +8,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'expense.dart';
 import 'layout.dart';
 import 'mail_field.dart';
 import 'native.dart';
@@ -128,6 +129,37 @@ Future<Uint8List> buildReceiptPdf({
 String receiptStamp(DateTime d, {String sep = '.'}) =>
     '${d.year}$sep${d.month.toString().padLeft(2, '0')}$sep${d.day.toString().padLeft(2, '0')}';
 String receiptMailSubject(DateTime d) => '영수증 ${receiptStamp(d)}';
+
+/// 결제내역에서 고르기 (2.3.8): 고를 수 있는 결제 = 최근 [days]일 승인(취소·무시 뺌), 최신순 최대 [max]건
+List<Expense> receiptPayments(Iterable<Expense> items, DateTime now, {int days = 60, int max = 50}) {
+  final from = DateTime(now.year, now.month, now.day).subtract(Duration(days: days));
+  final list = [
+    for (final e in items)
+      if (!e.isCancel && e.category != kIgnored && !e.dateTime.isBefore(from) && e.amount > 0) e
+  ]..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+  return list.length > max ? list.sublist(0, max) : list;
+}
+
+/// 파일 이름에 못 쓰는 글자는 '_', 공백은 붙이고, 너무 길면 자름
+String receiptNamePart(String s, {int max = 20}) {
+  var t = s.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '_').replaceAll(RegExp(r'\s+'), '').trim();
+  if (t.length > max) t = t.substring(0, max);
+  return t;
+}
+
+/// PDF 파일 이름: 결제를 골랐으면 '영수증_20261210_45000원_OO주유소.pdf', 아니면 예전처럼 오늘 날짜
+String receiptFileName(DateTime now, {Expense? paid}) {
+  if (paid == null) return '영수증_${receiptStamp(now, sep: '')}_${now.millisecondsSinceEpoch % 100000}.pdf';
+  final shop = receiptNamePart(paid.merchant);
+  return '영수증_${receiptStamp(paid.dateTime, sep: '')}_${paid.amount}원${shop.isEmpty ? '' : '_$shop'}.pdf';
+}
+
+/// 메일 제목: 결제를 골랐으면 '영수증 2026.12.10 OO주유소 45,000원'
+String receiptSubjectFor(DateTime now, {Expense? paid}) {
+  if (paid == null) return receiptMailSubject(now);
+  final shop = paid.merchant.trim();
+  return '영수증 ${receiptStamp(paid.dateTime)}${shop.isEmpty ? '' : ' $shop'} ${won(paid.amount)}';
+}
 
 /// 저장 값: 받는 메일·서명 위치. 서명 이미지는 앱 전용 폴더의 파일([kSignFile])
 /// 빈 칸 안내 (사진 압축과 같은 말투·모양, 2.3.4)
@@ -451,9 +483,13 @@ class ReceiptScreen extends StatefulWidget {
   final Future<bool> Function({required String path, required String to, required String subject}) sendMail;
   final DateTime Function() now;
 
+  /// 결제내역 (2.3.8, 고르면 PDF 이름·메일 제목에 날짜·금액·가맹점)
+  final List<Expense> payments;
+
   const ReceiptScreen({
     super.key,
     required this.store,
+    this.payments = const [],
     this.scan = Native.scanReceipt,
     this.filesDir = Native.filesDir,
     this.cacheDir = Native.cacheDir,
@@ -475,6 +511,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   late double _signScale = widget.store.signScale;
   bool _loading = true;
   bool _busy = false;
+  Expense? _paid;
   late final _mailCtl = TextEditingController(text: widget.store.mail);
 
   @override
@@ -542,6 +579,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     setState(() {
       _receipt = b;
       _receiptSize = size;
+      _paid = null; // 새 영수증이면 결제도 다시 고르게
     });
   }
 
@@ -568,9 +606,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       final dir = Directory('$cache/receipts');
       await dir.create(recursive: true);
       final now = widget.now();
-      final file = File('${dir.path}/영수증_${receiptStamp(now, sep: '')}_${now.millisecondsSinceEpoch % 100000}.pdf');
+      final file = File('${dir.path}/${receiptFileName(now, paid: _paid)}');
       await file.writeAsBytes(pdf, flush: true);
-      final ok = await widget.sendMail(path: file.path, to: to, subject: receiptMailSubject(now));
+      final ok = await widget.sendMail(path: file.path, to: to, subject: receiptSubjectFor(now, paid: _paid));
       if (ok) {
         await widget.store.setMail(to);
         await rememberSentMail(widget.store.prefs, to);
@@ -687,6 +725,10 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               icon: const Icon(Icons.add_circle_outline),
             ),
           ]),
+        if (hasReceipt && widget.payments.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          _paidRow(),
+        ],
         const SizedBox(height: 12),
         if (!hasReceipt)
           FilledButton.icon(
@@ -735,6 +777,95 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           ),
       ],
     );
+  }
+
+  /// 어느 결제의 영수증인지 (2.3.8). 고르면 파일 이름·메일 제목이 날짜·금액·가맹점으로
+  Widget _paidRow() {
+    final p = _paid;
+    const grey = Color(0xFF5F6B7A);
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFD5D9DE)),
+      ),
+      child: InkWell(
+        key: const ValueKey('receipt_pick_paid'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: _busy ? null : _pickPaid,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+          child: Row(children: [
+            Icon(p == null ? Icons.receipt_outlined : Icons.check_circle, size: 20, color: p == null ? grey : kInk),
+            const SizedBox(width: 10),
+            Expanded(
+              child: p == null
+                  ? const Text('결제내역에서 고르기 (파일 이름에 날짜·금액)',
+                      style: TextStyle(fontSize: 14, color: grey))
+                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      merchantText(p.merchant, maxLines: 1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      Text('${won(p.amount)} · ${fmtShortDateTime(p.dateTime)}',
+                          style: const TextStyle(fontSize: 13, color: grey)),
+                    ]),
+            ),
+            if (p != null)
+              IconButton(
+                key: const ValueKey('receipt_clear_paid'),
+                tooltip: '고른 결제 빼기',
+                onPressed: _busy ? null : () => setState(() => _paid = null),
+                icon: const Icon(Icons.close, size: 20),
+              )
+            else
+              const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.chevron_right, color: grey)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPaid() async {
+    final list = widget.payments;
+    final picked = await showModalBottomSheet<Expense>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('어느 결제의 영수증인가요?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              ),
+            ),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(bottom: 16),
+                itemCount: list.length,
+                separatorBuilder: (_, _) => const Divider(height: 1, indent: 20, endIndent: 20),
+                itemBuilder: (_, i) {
+                  final e = list[i];
+                  return ListTile(
+                    key: ValueKey('receipt_paid_${e.id}'),
+                    tileColor: Colors.transparent,
+                    selected: _paid?.id == e.id,
+                    selectedColor: kInk,
+                    title: merchantText(e.merchant, maxLines: 1),
+                    subtitle: Text(fmtShortDateTime(e.dateTime)),
+                    trailing: Text(won(e.amount), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    onTap: () => Navigator.of(c).pop(e),
+                  );
+                },
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _paid = picked);
   }
 
   /// A4 미리보기 (PDF 와 같은 배치). 서명은 끌어서 옮긴다 (2.2.5, 손을 떼면 자리 저장)
