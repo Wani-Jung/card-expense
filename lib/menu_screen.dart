@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'addon_sheet.dart';
 import 'flavor.dart';
 import 'layout.dart';
 import 'native.dart';
@@ -55,6 +56,39 @@ const kLicenseLabel = '오픈소스 라이선스';
 /// 메뉴 맨 위 항목 높이 (설명 유무와 상관없이 같게)
 const kMenuItemHeight = 64.0;
 
+const kMenuSearchHint = '메뉴 검색';
+const kMenuSearchEmpty = '찾는 메뉴가 없어요';
+
+const _chosung = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+
+/// 메뉴 검색 (2.3.7): 띄어쓰기·대소문자 무시하고 포함하면 맞음. 자음만 치면 초성으로도 찾는다 ('ㅇㅅㅈ' → 영수증)
+bool menuSearchMatch(String text, String query) {
+  String norm(String v) => v.toLowerCase().replaceAll(RegExp(r'\s'), '');
+  final t = norm(text), q = norm(query);
+  if (q.isEmpty) return false;
+  if (t.contains(q)) return true;
+  final onlyJamo = q.runes.every((r) => r >= 0x3131 && r <= 0x314E);
+  if (!onlyJamo) return false;
+  final initials = String.fromCharCodes(t.runes.map((r) {
+    if (r < 0xAC00 || r > 0xD7A3) return r;
+    return _chosung.codeUnitAt((r - 0xAC00) ~/ 588);
+  }));
+  return initials.contains(q);
+}
+
+/// 검색 결과 한 줄
+class _Entry {
+  final Widget icon;
+  final String title;
+  /// 어디 안에 있는지 ('결제내역' 등). 맨 위 항목이면 null
+  final String? path;
+  /// 화면엔 안 보이는 찾기 낱말
+  final String keywords;
+  final VoidCallback? onTap;
+  const _Entry(this.icon, this.title, this.path, this.keywords, this.onTap);
+  bool matches(String q) => menuSearchMatch('$title $keywords', q);
+}
+
 class MenuScreen extends StatefulWidget {
   final Future<void> Function() onImport, onPaste, onVendors;
 
@@ -75,6 +109,9 @@ class MenuScreen extends StatefulWidget {
 
   /// 실험실 (안전 OX Quiz·법령 Quiz 4종). 설명은 안의 항목 이름
   final Future<void> Function() onLab;
+
+  /// 부가기능 타일 (2.3.7: 메인 왼쪽 위 판과 같은 것을 메뉴 '부가기능'에서도 연다, 검색에도 나옴)
+  final List<AddonItem> addons;
 
 
   /// 내역 관리 건수 (미분류, 확인 필요, 무시한, 확인한 = 차량비·운영비로 분류된 전체). 각 화면에서 돌아오면 다시 센다.
@@ -97,6 +134,7 @@ class MenuScreen extends StatefulWidget {
     required this.permSummary,
     this.permAlert = _noAlert,
     required this.onLab,
+    this.addons = const [],
     required this.counts,
     required this.onUnclassified,
     required this.onCheck,
@@ -123,6 +161,30 @@ class _MenuScreenState extends State<MenuScreen> {
   late final Future<PackageInfo> _info = PackageInfo.fromPlatform();
 
   static const _subBg = Color(0xFFF8F9FA);
+
+  /// 검색 중이면 앱바가 검색 칸. 뒤로가기는 먼저 검색을 닫는다
+  bool _searching = false;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _closeSearch() => setState(() {
+        _searching = false;
+        _search.clear();
+      });
+
+  /// 검색에서 '결제내역'·'미분류 알림 받기'를 누르면 검색을 닫고 결제내역을 펼친다
+  void _showRecords() => setState(() {
+        _searching = false;
+        _search.clear();
+        _expanded = 'records';
+      });
+
+  Future<void> _openAddons() => showAddonSheet(context, widget.addons);
 
   /// 개인정보처리방침: 바로 브라우저로 가지 않고 확인 먼저. [열기]만 링크 이동 (모든 판, REQ-67 15 공용 팝업)
   Future<void> _openPrivacy() async {
@@ -224,15 +286,103 @@ class _MenuScreenState extends State<MenuScreen> {
 
     final c = w.counts();
 
+    // 검색 대상: 맨 위 항목 + 펼침 안 항목 + 부가기능 타일 + 실험실 안 퀴즈
+    const records = '결제내역';
+    final entries = <_Entry>[
+      _Entry(const Icon(Icons.receipt_long_outlined), records, null, '내역 결제', _showRecords),
+      _Entry(const Icon(Icons.history), '지난 문자 불러오기', records, '문자함 가져오기 기간', openThen(w.onImport)),
+      _Entry(const Icon(Icons.content_paste), '문자 붙여넣기', records, '복사 클립보드', openThen(w.onPaste)),
+      _Entry(const Icon(Icons.inbox_outlined), '미분류 내역', records, '분류 대기', openThen(w.onUnclassified)),
+      _Entry(const Icon(Icons.rule), '확인 필요 내역', records, '중복 실수', openThen(w.onCheck)),
+      _Entry(const Icon(Icons.visibility_off_outlined), '무시한 내역', records, '되살리기', openThen(w.onIgnored)),
+      _Entry(const Icon(Icons.task_alt), '분류한 내역', records, '차량비 운영비 검색', openThen(w.onConfirmed)),
+      _Entry(const Icon(Icons.notifications_none), '미분류 알림 받기', records, '알림', _showRecords),
+      _Entry(const Icon(Icons.storefront), '등록 업체·추천 키워드', null, '가게 가맹점 업체 키워드 추천', openThen(w.onVendors)),
+      _Entry(const Icon(Icons.credit_card), '카드 문자 설정', null, '카드번호 발신번호', openThen(w.onSettings)),
+      _Entry(const Icon(Icons.shield_outlined), '권한 설정', null, '문자 읽기 알림 감지', openThen(w.onPermissions)),
+      _Entry(const Icon(Icons.science_outlined), '실험실', null, '퀴즈', openThen(w.onLab)),
+      _Entry(const Icon(Icons.science_outlined), '업무 Quiz', '실험실', '퀴즈 안전 OX 법령 농어촌정비법 건설기술 진흥법 국가계약법 건축법',
+          openThen(w.onLab)),
+      if (w.addons.isNotEmpty)
+        _Entry(const Icon(Icons.apps), '부가기능', null, '', openThen(_openAddons)),
+      for (final a in w.addons)
+        _Entry(AddonIcon(a.icon, signed: a.signed, size: 24), a.title, '부가기능',
+            a.signed ? '서명 메일 PDF' : '사진 메일 용량 줄이기 ZIP', openThen(a.onTap)),
+      _Entry(const Icon(Icons.privacy_tip_outlined), '개인정보처리방침', null, '', _openPrivacy),
+      if (w.onUpdate != null)
+        _Entry(const Icon(Icons.info_outline), isStoreChannel ? '버전 정보' : '업데이트 확인', null, '업데이트 버전',
+            busyThen('update', w.onUpdate!)),
+    ];
+    final query = _search.text;
+    final results = entries.where((e) => e.matches(query)).toList();
+
     // 펼친 항목이 있으면 뒤로가기는 먼저 접기만 (2.3.3 사용자 요청)
     return PopScope(
-      canPop: _expanded == null,
+      canPop: _expanded == null && !_searching,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _expanded = null);
+        if (didPop) return;
+        if (_searching) {
+          _closeSearch();
+        } else {
+          setState(() => _expanded = null);
+        }
       },
       child: Scaffold(
-      appBar: AppBar(title: const Text('메뉴')),
-      body: ListView(
+      appBar: AppBar(
+        title: _searching
+            ? TextField(
+                key: const ValueKey('menu_search_field'),
+                controller: _search,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(fontSize: 17),
+                decoration: const InputDecoration(
+                  hintText: kMenuSearchHint,
+                  border: InputBorder.none,
+                  isDense: true,
+                ),
+              )
+            : const Text('메뉴'),
+        actions: [
+          if (_searching)
+            IconButton(
+              key: const ValueKey('menu_search_close'),
+              tooltip: '검색 닫기',
+              icon: const Icon(Icons.close),
+              onPressed: _closeSearch,
+            )
+          else
+            IconButton(
+              key: const ValueKey('menu_search'),
+              tooltip: kMenuSearchHint,
+              icon: const Icon(Icons.search),
+              onPressed: () => setState(() => _searching = true),
+            ),
+        ],
+      ),
+      body: _searching && query.trim().isNotEmpty
+          ? (results.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.only(top: 48),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Text(kMenuSearchEmpty, style: TextStyle(fontSize: 15, color: Color(0xFF80868B))),
+                  ),
+                )
+              : ListView.separated(
+                  padding: EdgeInsets.only(bottom: listBottomPad(context)),
+                  itemCount: results.length,
+                  separatorBuilder: (_, _) => line,
+                  itemBuilder: (_, i) {
+                    final e = results[i];
+                    return KeyedSubtree(
+                      key: ValueKey('menu_result_${e.title}'),
+                      child: item(null, e.title, e.path, e.onTap, leading: e.icon),
+                    );
+                  },
+                ))
+          : ListView(
         padding: EdgeInsets.only(bottom: listBottomPad(context)),
         children: [
           // 결제내역 (2.1.1): 넣기(불러오기·붙여넣기) → 내역 화면들 → 미분류 알림 스위치
@@ -289,6 +439,11 @@ class _MenuScreenState extends State<MenuScreen> {
             null,
             openThen(w.onLab),
           ),
+          // 부가기능 (2.3.7 사용자: 메인 왼쪽 위 버튼 말고 메뉴에서도). 누르면 같은 판이 메뉴 위로 올라온다
+          if (w.addons.isNotEmpty) ...[
+            line,
+            item(Icons.apps, '부가기능', null, openThen(_openAddons)),
+          ],
           line,
           item(Icons.privacy_tip_outlined, '개인정보처리방침', '문자·알림은 휴대폰 안에서만 처리합니다', _openPrivacy),
           line,

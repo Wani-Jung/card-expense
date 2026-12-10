@@ -1235,11 +1235,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   }
 
   /// 메인 왼쪽 위 '부가기능' 판 (2.2.12). 메뉴의 같은 항목도 그대로 둔다
-  Future<void> _openAddons() => showAddonSheet(context, [
+  Future<void> _openAddons() => showAddonSheet(context, _addonItems());
+
+  /// 부가기능 타일 목록. 메인 왼쪽 위 판과 메뉴 '부가기능'(2.3.7)·메뉴 검색이 같이 쓴다
+  List<AddonItem> _addonItems() => [
         AddonItem(Icons.receipt_long_outlined, kReceiptTitle, _openReceipt, signed: true),
         AddonItem(Icons.photo_size_select_large_outlined, kPhotoSendTitle, _openPhotoSend),
         // 업무 Quiz 는 실험실에만 (2.3.2 사용자)
-      ]);
+      ];
 
   /// 부가기능 > 사진 줄여 보내기 (2.2.12)
   Future<void> _openPhotoSend() async {
@@ -1266,6 +1269,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         permSummary: _permSummary,
         permAlert: () => permAlertOf(_perms),
         onLab: _openLab,
+        addons: _addonItems(),
         // 메뉴에 그대로 있고, 결과(스낵바·업데이트 창)도 메뉴 위에서
         onUpdate: isStoreChannel ? _checkStoreUpdate : () => _checkUpdate(manual: true),
         counts: () => (

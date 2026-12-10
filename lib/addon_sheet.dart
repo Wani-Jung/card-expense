@@ -44,69 +44,83 @@ class AddonItem {
   final IconData icon;
   final String title;
   final Future<void> Function() onTap;
-  /// true 면 아이콘 오른쪽 아래에 서명 한 획을 걸쳐 그림 (2.3.6: 영수증 + 서명, 연필 없음)
+  /// true 면 Material 아이콘 대신 영수증 + 서명 그림 ([ReceiptSignPainter], 2.3.7)
   final bool signed;
   const AddonItem(this.icon, this.title, this.onTap, {this.signed = false});
 }
 
-/// 타일 아이콘: 큰 아이콘 + (signed 면) 오른쪽 아래 모서리에 영수증 안팎으로 걸치는 서명 한 획
+/// 타일 아이콘: 보통은 Material 아이콘, signed 면 직접 그린 '영수증 + 오른쪽 아래 흘려 쓴 사인'
 class AddonIcon extends StatelessWidget {
   final IconData icon;
   final bool signed;
-  const AddonIcon(this.icon, {super.key, this.signed = false});
+  final double size;
+  const AddonIcon(this.icon, {super.key, this.signed = false, this.size = 28});
 
   @override
   Widget build(BuildContext context) {
-    final main = Icon(icon, size: 28, color: kInk);
-    if (!signed) return main;
-    // 서명이 오른쪽으로 삐져나온 만큼 왼쪽으로 조금 옮겨 타일 가운데에 보이게
-    return Transform.translate(
-      offset: const Offset(-4, 0),
-      child: SizedBox(
-      width: 28,
-      height: 28,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          main,
-          const Positioned(
-            right: -9,
-            bottom: -1,
-            child: CustomPaint(key: ValueKey('addon_sign'), size: Size(24, 13), painter: SignStrokePainter()),
-          ),
-        ],
-      ),
-      ),
+    if (!signed) return Icon(icon, size: size, color: kInk);
+    // 직접 그린 그림은 여백이 적어 Material 아이콘보다 조금 크게 잡아야 같은 무게로 보인다
+    return CustomPaint(
+      key: const ValueKey('addon_sign'),
+      size: Size.square(size * 8 / 7),
+      painter: const ReceiptSignPainter(),
     );
   }
 }
 
-/// 서명 한 획. 흰 테두리를 먼저 굵게 그려 영수증 선 위에서도 또렷하게
-class SignStrokePainter extends CustomPainter {
-  const SignStrokePainter();
+/// 영수증 타일 그림 (2.3.7, 사용자 확정 시안 3번): 모서리 접힌 서류 + 글줄 두 개,
+/// 오른쪽 아래를 테두리 없는 흰 원으로 비우고 그 안에 가로로 흘려 쓴 사인. 연필 없음.
+/// 좌표는 24 칸 기준(미리보기 SVG 와 같은 값)
+class ReceiptSignPainter extends CustomPainter {
+  final Color background;
+  const ReceiptSignPainter({this.background = Colors.white});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / 24, sy = size.height / 13;
-    final path = Path()
-      ..moveTo(1 * sx, 9 * sy)
-      ..cubicTo(3 * sx, 2 * sy, 5.5 * sx, 2 * sy, 6.5 * sx, 8 * sy)
-      ..cubicTo(7.3 * sx, 12 * sy, 9.5 * sx, 11 * sy, 11 * sx, 6 * sy)
-      ..cubicTo(12 * sx, 3 * sy, 13.6 * sx, 3.5 * sy, 14 * sx, 8 * sy)
-      ..cubicTo(14.5 * sx, 10.5 * sy, 17 * sx, 10 * sy, 18.5 * sx, 6.5 * sy)
-      ..lineTo(23 * sx, 4.5 * sy);
-    Paint stroke(Color c, double w) => Paint()
-      ..color = c
+    final k = size.shortestSide / 24;
+    canvas.save();
+    canvas.scale(k);
+    // 그림 범위(x 4~22.8, y 2.5~22.8)를 칸 가운데로
+    canvas.translate(-1.4, -0.65);
+    final pen = Paint()
+      ..color = kInk
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w
+      ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, stroke(Colors.white, 4.5));
-    canvas.drawPath(path, stroke(kInk, 1.8));
+    canvas.drawPath(
+      Path()
+        ..moveTo(4, 2.5)
+        ..lineTo(12.5, 2.5)
+        ..lineTo(16, 6)
+        ..lineTo(16, 18)
+        ..lineTo(4, 18)
+        ..close()
+        ..moveTo(12.5, 2.5)
+        ..lineTo(12.5, 6)
+        ..lineTo(16, 6)
+        ..moveTo(7, 9)
+        ..lineTo(12.5, 9)
+        ..moveTo(7, 12)
+        ..lineTo(11, 12),
+      pen,
+    );
+    canvas.drawCircle(const Offset(17, 17), 5.8, Paint()..color = background);
+    canvas.drawPath(
+      Path()
+        ..moveTo(12.8, 18.6)
+        ..cubicTo(14.0, 18.2, 14.8, 14.0, 15.9, 14.2)
+        ..cubicTo(16.7, 14.4, 15.6, 17.8, 16.4, 17.9)
+        ..cubicTo(17.2, 18.0, 17.7, 16.5, 18.4, 16.5)
+        ..cubicTo(19.0, 16.5, 18.9, 17.5, 19.6, 17.5)
+        ..cubicTo(20.2, 17.5, 20.7, 17.1, 21.2, 16.8),
+      pen,
+    );
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(SignStrokePainter oldDelegate) => false;
+  bool shouldRepaint(ReceiptSignPainter old) => old.background != background;
 }
 
 /// 부가기능 판: 흰 타일 3칸 격자. 타일을 누르면 판 위에 그 화면을 연다 (2.3.2: 뒤로가기하면 판이 그대로 남게)
