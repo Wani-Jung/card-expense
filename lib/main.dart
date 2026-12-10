@@ -1236,7 +1236,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
 
   /// 메인 왼쪽 위 '부가기능' 판 (2.2.12). 메뉴의 같은 항목도 그대로 둔다
   Future<void> _openAddons() => showAddonSheet(context, [
-        AddonItem(Icons.receipt_long_outlined, kReceiptTitle, _openReceipt, badge: Icons.draw_outlined),
+        AddonItem(Icons.receipt_long_outlined, kReceiptTitle, _openReceipt, signed: true),
         AddonItem(Icons.photo_size_select_large_outlined, kPhotoSendTitle, _openPhotoSend),
         // 업무 Quiz 는 실험실에만 (2.3.2 사용자)
       ]);

@@ -44,42 +44,69 @@ class AddonItem {
   final IconData icon;
   final String title;
   final Future<void> Function() onTap;
-  /// 아이콘 오른쪽 아래에 작게 겹쳐 그리는 표시 (2.3.6: 영수증 + 서명)
-  final IconData? badge;
-  const AddonItem(this.icon, this.title, this.onTap, {this.badge});
+  /// true 면 아이콘 오른쪽 아래에 서명 한 획을 걸쳐 그림 (2.3.6: 영수증 + 서명, 연필 없음)
+  final bool signed;
+  const AddonItem(this.icon, this.title, this.onTap, {this.signed = false});
 }
 
-/// 타일 아이콘: 큰 아이콘 + (있으면) 오른쪽 아래 작은 표시를 흰 테두리로 겹침
+/// 타일 아이콘: 큰 아이콘 + (signed 면) 오른쪽 아래 모서리에 영수증 안팎으로 걸치는 서명 한 획
 class AddonIcon extends StatelessWidget {
   final IconData icon;
-  final IconData? badge;
-  const AddonIcon(this.icon, {super.key, this.badge});
+  final bool signed;
+  const AddonIcon(this.icon, {super.key, this.signed = false});
 
   @override
   Widget build(BuildContext context) {
     final main = Icon(icon, size: 28, color: kInk);
-    if (badge == null) return main;
-    return SizedBox(
-      width: 34,
-      height: 30,
+    if (!signed) return main;
+    // 서명이 오른쪽으로 삐져나온 만큼 왼쪽으로 조금 옮겨 타일 가운데에 보이게
+    return Transform.translate(
+      offset: const Offset(-4, 0),
+      child: SizedBox(
+      width: 28,
+      height: 28,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(left: 0, top: 0, child: main),
-          Positioned(
-            right: -2,
-            bottom: -3,
-            child: Container(
-              key: const ValueKey('addon_badge'),
-              padding: const EdgeInsets.all(1),
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: Icon(badge, size: 16, color: kInk),
-            ),
+          main,
+          const Positioned(
+            right: -9,
+            bottom: -1,
+            child: CustomPaint(key: ValueKey('addon_sign'), size: Size(24, 13), painter: SignStrokePainter()),
           ),
         ],
       ),
+      ),
     );
   }
+}
+
+/// 서명 한 획. 흰 테두리를 먼저 굵게 그려 영수증 선 위에서도 또렷하게
+class SignStrokePainter extends CustomPainter {
+  const SignStrokePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 24, sy = size.height / 13;
+    final path = Path()
+      ..moveTo(1 * sx, 9 * sy)
+      ..cubicTo(3 * sx, 2 * sy, 5.5 * sx, 2 * sy, 6.5 * sx, 8 * sy)
+      ..cubicTo(7.3 * sx, 12 * sy, 9.5 * sx, 11 * sy, 11 * sx, 6 * sy)
+      ..cubicTo(12 * sx, 3 * sy, 13.6 * sx, 3.5 * sy, 14 * sx, 8 * sy)
+      ..cubicTo(14.5 * sx, 10.5 * sy, 17 * sx, 10 * sy, 18.5 * sx, 6.5 * sy)
+      ..lineTo(23 * sx, 4.5 * sy);
+    Paint stroke(Color c, double w) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, stroke(Colors.white, 4.5));
+    canvas.drawPath(path, stroke(kInk, 1.8));
+  }
+
+  @override
+  bool shouldRepaint(SignStrokePainter oldDelegate) => false;
 }
 
 /// 부가기능 판: 흰 타일 3칸 격자. 타일을 누르면 판 위에 그 화면을 연다 (2.3.2: 뒤로가기하면 판이 그대로 남게)
@@ -120,7 +147,7 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          AddonIcon(it.icon, badge: it.badge),
+                          AddonIcon(it.icon, signed: it.signed),
                           const SizedBox(height: 8),
                           ..._tileTitle(it.title),
                         ],
