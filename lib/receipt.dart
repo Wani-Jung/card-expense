@@ -148,6 +148,10 @@ String receiptNamePart(String s, {int max = 20}) {
   return t;
 }
 
+/// 영수증 화면 결제 고르는 줄 (2.3.8)
+const kReceiptPickLabel = '파일제목 설정';
+const kReceiptPickHint = '(내역에서 고르기)';
+
 /// 메일 제목 앞머리 (2.3.8, 우리 앱에서 보낸 메일인 걸 알아보게)
 const kReceiptMailTag = '[공감카드 관리]';
 
@@ -995,12 +999,24 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
           child: Row(children: [
-            Icon(p == null ? Icons.receipt_outlined : Icons.check_circle, size: 20, color: p == null ? grey : kInk),
+            Icon(p == null ? Icons.drive_file_rename_outline : Icons.check_circle, size: 20, color: kInk),
             const SizedBox(width: 10),
             Expanded(
+              // 2.3.8: '결제내역에서 고르기 (…)' 는 무슨 버튼인지 안 와닿아서 → '파일제목 설정 (내역에서 고르기)'
               child: p == null
-                  ? const Text('결제내역에서 고르기 (파일 이름에 날짜·금액)',
-                      style: TextStyle(fontSize: 14, color: grey))
+                  ? const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(
+                              text: kReceiptPickLabel,
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk)),
+                          TextSpan(text: ' $kReceiptPickHint', style: TextStyle(fontSize: 13, color: grey)),
+                        ]),
+                        maxLines: 1,
+                      ),
+                    )
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       merchantText(p.merchant, maxLines: 1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                       Text('${won(p.amount)} · ${fmtShortDateTime(p.dateTime)}',

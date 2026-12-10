@@ -132,6 +132,9 @@ void main() {
     // 고르는 줄은 [메일로 보내기] 바로 위
     expect(t.getRect(find.byKey(const ValueKey('receipt_pick_paid'))).bottom,
         lessThan(t.getRect(find.byKey(const ValueKey('receipt_send'))).top));
+    expect(find.text('$kReceiptPickLabel $kReceiptPickHint', findRichText: true), findsOneWidget);
+    expect(kReceiptPickLabel, '파일제목 설정');
+    expect(kReceiptPickHint, '(내역에서 고르기)');
     await pick('a');
     expect(find.text('45,000원 · 12.01 09:00'), findsOneWidget);
 
