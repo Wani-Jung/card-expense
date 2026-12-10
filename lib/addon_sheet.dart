@@ -44,7 +44,42 @@ class AddonItem {
   final IconData icon;
   final String title;
   final Future<void> Function() onTap;
-  const AddonItem(this.icon, this.title, this.onTap);
+  /// 아이콘 오른쪽 아래에 작게 겹쳐 그리는 표시 (2.3.6: 영수증 + 서명)
+  final IconData? badge;
+  const AddonItem(this.icon, this.title, this.onTap, {this.badge});
+}
+
+/// 타일 아이콘: 큰 아이콘 + (있으면) 오른쪽 아래 작은 표시를 흰 테두리로 겹침
+class AddonIcon extends StatelessWidget {
+  final IconData icon;
+  final IconData? badge;
+  const AddonIcon(this.icon, {super.key, this.badge});
+
+  @override
+  Widget build(BuildContext context) {
+    final main = Icon(icon, size: 28, color: kInk);
+    if (badge == null) return main;
+    return SizedBox(
+      width: 34,
+      height: 30,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(left: 0, top: 0, child: main),
+          Positioned(
+            right: -2,
+            bottom: -3,
+            child: Container(
+              key: const ValueKey('addon_badge'),
+              padding: const EdgeInsets.all(1),
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: Icon(badge, size: 16, color: kInk),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 부가기능 판: 흰 타일 3칸 격자. 타일을 누르면 판 위에 그 화면을 연다 (2.3.2: 뒤로가기하면 판이 그대로 남게)
@@ -85,7 +120,7 @@ Future<void> showAddonSheet(BuildContext context, List<AddonItem> items) async {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(it.icon, size: 28, color: kInk),
+                          AddonIcon(it.icon, badge: it.badge),
                           const SizedBox(height: 8),
                           ..._tileTitle(it.title),
                         ],

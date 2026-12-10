@@ -62,6 +62,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('addon_button')));
     await tester.pumpAndSettle();
     expect(find.text('부가기능'), findsOneWidget);
+    // 영수증 타일 아이콘 = 영수증 + 오른쪽 아래 서명 펜 (2.3.6, 예전 메일 아이콘 아님)
+    final tile = find.byKey(const ValueKey('addon_$kReceiptTitle'));
+    expect(find.descendant(of: tile, matching: find.byIcon(Icons.receipt_long_outlined)), findsOneWidget);
+    expect(find.descendant(of: tile, matching: find.byIcon(Icons.draw_outlined)), findsOneWidget);
+    expect(find.byIcon(Icons.forward_to_inbox_outlined), findsNothing);
+    expect(find.byKey(const ValueKey('addon_badge')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('addon_$kReceiptTitle')));
     await tester.pumpAndSettle();
     expect(find.byType(ReceiptScreen), findsOneWidget);
