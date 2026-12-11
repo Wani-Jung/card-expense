@@ -8,6 +8,9 @@ const kFeatureNoticeKey = 'feature_notice_v1';
 
 const kFeatureNoticeTitle = '앱 주요 기능';
 
+/// 팝업 맨 아래 작은 안내 (2.3.10, 사용자 문구). 두 줄로 직접 나누고 둘째 줄은 '※' 뒤 글자 위치에 맞춤
+const kFeaturePrivacyLines = ['입력한 정보와 카드 문자는 휴대폰에만 저장되며,', '서버로 보내지 않습니다.'];
+
 bool featureNoticeSeen(SharedPreferences p) => p.getBool(kFeatureNoticeKey) ?? false;
 
 /// 안 본 기기에서만 띄우고 본 것으로 기록
@@ -75,6 +78,25 @@ class FeatureNotice extends StatelessWidget {
               head('3', '부가기능'),
               sub('결제 영수증 전송'),
               sub('현장사진 압축 전송'),
+              const SizedBox(height: 24),
+              // ※ 는 왼쪽에 두고 두 줄은 같은 시작 위치 (내어쓰기). 줄은 직접 나누고, 좁으면 글자만 줄임
+              Row(
+                key: const ValueKey('feature_notice_privacy'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('※ ', style: _privacyStyle),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      for (final l in kFeaturePrivacyLines)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(l, maxLines: 1, style: _privacyStyle),
+                        ),
+                    ]),
+                  ),
+                ],
+              ),
             ]),
           ),
         ]),
@@ -82,3 +104,5 @@ class FeatureNotice extends StatelessWidget {
     );
   }
 }
+
+const _privacyStyle = TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF5F6B7A));

@@ -31,6 +31,14 @@ void main() {
   testWidgets('처음 설치: 주요 기능 안내 → X 로 닫고 다시 안 뜸', (tester) async {
     final p = await pumpApp(tester, {});
     expect(find.byKey(const ValueKey('feature_notice')), findsOneWidget);
+    // 맨 아래 작은 안내 두 줄: '※' 뒤 같은 시작 위치 (2.3.10)
+    expect(find.text('※ '), findsOneWidget);
+    final l1 = tester.getTopLeft(find.text(kFeaturePrivacyLines[0]));
+    final l2 = tester.getTopLeft(find.text(kFeaturePrivacyLines[1]));
+    expect(l2.dx, closeTo(l1.dx, 0.5));
+    expect(l2.dy, greaterThan(l1.dy));
+    expect(l1.dx, greaterThan(tester.getTopLeft(find.text('※ ')).dx));
+    expect(kFeaturePrivacyLines.join(' '), '입력한 정보와 카드 문자는 휴대폰에만 저장되며, 서버로 보내지 않습니다.');
     expect(find.text('차량비/운영비 구분 관리'), findsOneWidget);
     expect(find.text('잔여 금액 확인'), findsOneWidget);
     expect(find.text('부가기능'), findsOneWidget);
