@@ -217,8 +217,9 @@ NH기업카드 승인 문자를 읽어 건별로 차량비/운영비를 분류�
   - AAB 도 x86_64 없음(같은 release 변형 설정). targetSdk 는 `flutter.targetSdkVersion`(Flutter 3.44.9 = 36, Play 요구치 충족)
 - 새 버전 배포: `pubspec.yaml` version 올리고 main push + `git tag vX.Y.Z && git push origin vX.Y.Z` (태그 push 만 CI 를 돌린다)
 - **로컬 작업 루틴 (규칙)**
-  - 수정 중에는 바뀐 파일만 `flutter analyze <파일>`, 관련 테스트 파일만 `flutter test <파일>`
-  - 전체 analyze·전체 test 는 커밋 직전 1회
+  - 수정 중에는 관련 테스트 파일만 `flutter test <파일>`
+  - **작은 수정(문구·화면 한 곳)은 관련 테스트만 돌리고 바로 커밋**, analyze 도 생략(2026-12-11 사용자 결정: 이 PC 에서 전체 test 1~2분·analyze 80초 넘게 걸려 문구 한 줄에 2분 넘게 기다림)
+  - 전체 analyze·전체 test 는 **빌드(dev 수동 실행·태그) 직전 1회**, 또는 여러 파일을 건드린 큰 작업의 커밋 전. CI 도 빌드 때 전체 테스트를 다시 돈다
   - 흔들림 확인용 반복 실행은 새 위젯 테스트를 추가했을 때만
   - 로컬 APK 빌드는 Kotlin·Gradle·네이티브 플러그인이 바뀐 REQ 에서만. 이때는 빌드만 하지 말고 에뮬레이터에서 **실제로 실행**까지 확인한다 (`ADB=<adb 경로> bash tools/smoke_test.sh <bundletool.jar> <폴더>`. R8 문제는 빌드·권한 검사·단위 테스트로 안 잡힌다)
   - APP_STATUS versionCode 기록은 가능하면 릴리스 커밋에 같이 넣는다 (태그 실행의 run_number = 직전 실행 번호 + 1). 따로 커밋해도 이제 CI 는 돌지 않는다
