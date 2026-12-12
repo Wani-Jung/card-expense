@@ -39,6 +39,42 @@ class AddonButton extends StatelessWidget {
       );
 }
 
+/// 이스터에그 (2.3.10): 요약표 운영비 잔여 빈칸을 3초 안에 5번 누르면 부가기능 버튼 자리를 옮길지 묻는다.
+const kAddonMoveTaps = 5;
+const kAddonMoveWithin = Duration(seconds: 3);
+
+/// 누른 표시(물결·소리) 없이 빠른 연속 터치만 세는 칸. [child] 안의 버튼을 누른 건 세지 않는다
+class AddonSecretCell extends StatefulWidget {
+  final VoidCallback onUnlock;
+  final Widget child;
+  const AddonSecretCell({super.key, required this.onUnlock, required this.child});
+
+  @override
+  State<AddonSecretCell> createState() => _AddonSecretCellState();
+}
+
+class _AddonSecretCellState extends State<AddonSecretCell> {
+  final _taps = <DateTime>[];
+
+  void _tap() {
+    final now = DateTime.now();
+    _taps
+      ..removeWhere((t) => now.difference(t) > kAddonMoveWithin)
+      ..add(now);
+    if (_taps.length < kAddonMoveTaps) return;
+    _taps.clear();
+    widget.onUnlock();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _tap,
+        child: widget.child,
+      );
+}
+
 /// 부가기능 판의 타일 하나
 class AddonItem {
   final IconData icon;

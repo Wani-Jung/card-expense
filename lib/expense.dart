@@ -178,6 +178,10 @@ class Store {
       PeriodMode.values.firstWhere((m) => m.name == _prefs.getString('period_mode_v1'), orElse: () => PeriodMode.single);
   Future<void> setPeriodMode(PeriodMode m) => _prefs.setString('period_mode_v1', m.name);
 
+  /// 부가기능 버튼을 요약표 운영비 잔여 칸으로 옮겼는지 (2.3.10 이스터에그). 기본은 왼쪽 위
+  bool get addonInTable => _prefs.getBool('addon_in_table_v1') ?? false;
+  Future<void> setAddonInTable(bool v) => _prefs.setBool('addon_in_table_v1', v);
+
   /// 메뉴 > 내역 관리 '미분류 알림 받기'. 기본 켜짐
   bool get remindOn => _prefs.getBool('remind_unclassified_v1') ?? true;
   Future<void> setRemindOn(bool v) => _prefs.setBool('remind_unclassified_v1', v);

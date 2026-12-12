@@ -1240,6 +1240,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   /// 메인 왼쪽 위 '부가기능' 판 (2.2.12). 메뉴의 같은 항목도 그대로 둔다
   Future<void> _openAddons() => showAddonSheet(context, _addonItems());
 
+  /// 부가기능 버튼이 요약표 운영비 잔여 칸에 있는지 (2.3.10 이스터에그, 기기에 저장)
+  late bool _addonInTable = widget.store.addonInTable;
+
+  /// 운영비 잔여 칸을 빠르게 5번 누름 → 옮길지(이미 옮겼으면 되돌릴지) 묻기
+  void _askMoveAddon() {
+    final back = _addonInTable;
+    showDialog<void>(
+      context: context,
+      builder: (_) => NoticeDialog(
+        key: const ValueKey('addon_move'),
+        title: '부가기능 버튼 옮기기',
+        body: back ? '버튼을 원래 자리(왼쪽 위)로\n되돌릴까요?' : '부가기능 버튼을\n이 칸으로 옮길까요?',
+        cancelLabel: '취소',
+        okLabel: back ? '되돌리기' : '옮기기',
+        onOk: () {
+          if (!mounted) return;
+          setState(() => _addonInTable = !back);
+          widget.store.setAddonInTable(!back);
+        },
+      ),
+    );
+  }
+
   /// 부가기능 타일 목록. 메인 왼쪽 위 판과 메뉴 '부가기능'(2.3.7)·메뉴 검색이 같이 쓴다
   List<AddonItem> _addonItems() => [
         AddonItem(Icons.receipt_long_outlined, kReceiptTitle, _openReceipt, signed: true),
@@ -1531,7 +1554,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         // 2.2.12: 제목 옆 카드번호 끝 4자리 표시는 뺌 (사용자)
         title: const Text(kAppName),
         // 2.2.12: 왼쪽 위 '부가 / 기능' 버튼 → 부가기능 판 (영수증 보내기·업무 Quiz, 앞으로 하나씩 늘림)
-        leading: AddonButton(onTap: _openAddons),
+        // 2.3.10: 요약표로 옮겼으면 여기선 뺌. 단 미분류가 있어 표가 가려진 동안은 쓸 수 있게 여기에 보임
+        leading: _addonInTable && pending.isEmpty ? null : AddonButton(onTap: _openAddons),
         actions: [
           IconButton(icon: const Icon(Icons.settings_outlined), tooltip: '메뉴', onPressed: _openMenu),
         ],
@@ -1567,6 +1591,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                   child: _BudgetTable(
                 unit: _unit,
                 pendingCount: pending.length,
+                onSecret: _askMoveAddon,
+                addon: _addonInTable ? AddonButton(onTap: _openAddons) : null,
                 onUnit: (u) async {
                   setState(() => _unit = u);
                   await widget.store.setMoneyUnit(u);
@@ -2266,7 +2292,15 @@ class _BudgetTable extends StatelessWidget {
 
   /// 보고 있는 기간의 미분류 건수. 1 이상이면 표 숫자를 가리고 분류 안내를 덮는다 (2.1.1)
   final int pendingCount;
+
+  /// 운영비 잔여 칸을 빠르게 5번 눌렀을 때 ([AddonSecretCell])
+  final VoidCallback onSecret;
+
+  /// 운영비 잔여 칸에 넣을 부가기능 버튼 (없으면 빈칸)
+  final Widget? addon;
   const _BudgetTable({
+    required this.onSecret,
+    this.addon,
     required this.unit,
     this.pendingCount = 0,
     required this.onUnit,
@@ -2504,7 +2538,12 @@ class _BudgetTable extends StatelessWidget {
                   fg: budget.opsInvalid ? kOverText : kSubText,
                   bold: budget.opsInvalid),
               _cell(money(usage.ops, unit)), // 운영비는 항상 기본색
-              _cell('', bg: Colors.white), // 운영비 잔여는 항상 빈 흰 칸
+              // 운영비 잔여는 항상 빈 흰 칸 (부가기능 버튼을 옮겼으면 그 자리)
+              AddonSecretCell(
+                key: const ValueKey('ops_remain_cell'),
+                onUnlock: onSecret,
+                child: addon != null ? SizedBox(height: 42, child: addon) : _cell('', bg: Colors.white),
+              ),
             ]),
           ],
               ),
